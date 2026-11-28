@@ -81,7 +81,16 @@ footer{border-top:1px solid var(--line);padding:22px 18px;text-align:center;colo
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const C = window.STORE_CONFIG || {};
-const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+let sb;
+try {
+  sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+} catch (er) {
+  const why = typeof supabase === 'undefined'
+    ? 'The Supabase library did not load. Check your internet connection and refresh.'
+    : 'config.js was not found, or its URL or key is missing. Open your-site-link/config.js to check it.';
+  document.getElementById('app').innerHTML = '<section class="wrap"><h1>Store setup problem</h1><p class="msg err">' + why + '</p></section>';
+  throw er;
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira = n => '₦' + Number(n).toLocaleString('en-NG');
