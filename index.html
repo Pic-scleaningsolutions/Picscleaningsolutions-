@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIC’S Cleaning Solutions</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#12343b;--sponge:#86c232;--sponge-d:#5f9420;--mist:#e3f1ee;--paper:#f8fbfa;--line:#d3e3df;--muted:#587077;--warn:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+h1,h2,h3,.logo{font-family:'Bricolage Grotesque',Figtree,sans-serif;line-height:1.1;margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sponge-d);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 18px}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff}
+.bar{max-width:1040px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:14px}
+.logo{font-size:24px;font-weight:800;text-decoration:none;color:var(--sponge)}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+nav a{padding:8px 10px;border-radius:8px;text-decoration:none;white-space:nowrap;font-weight:500;font-size:15px}
+nav a:hover{background:#ffffff1f}
+.cartb{background:var(--sponge);color:var(--ink);font-weight:600;border-radius:999px;padding:7px 14px;text-decoration:none;white-space:nowrap}
+.hero{background:var(--sponge);color:var(--ink);padding:44px 18px 52px}
+.hero .in{max-width:1040px;margin:0 auto}
+.hero h1{font-size:clamp(34px,8vw,64px);font-weight:800;max-width:11em}
+.hero p{font-size:18px;max-width:30em;margin:14px 0 22px}
+.btn{display:inline-block;background:var(--ink);color:#fff;border:0;border-radius:10px;padding:12px 20px;font:600 16px Figtree,sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{background:#0b2429}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--ink);margin-left:8px}
+h2{font-size:28px;margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.tile{display:flex;align-items:flex-end;min-height:96px;padding:14px;background:var(--mist);border:1px solid var(--line);border-radius:14px;text-decoration:none;font-weight:600}
+.tile:hover{border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px}
+.card{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none}
+.card:hover{border-color:var(--ink)}
+.pimg{aspect-ratio:1;background:var(--mist);display:flex;align-items:center;justify-content:center;font:800 56px 'Bricolage Grotesque',sans-serif;color:var(--sponge-d);border-radius:14px;overflow:hidden}
+.card .pimg{border-radius:0}
+.pimg img{width:100%;height:100%;object-fit:cover}
+.card .t{padding:10px 12px 14px}.card b{display:block;font-weight:600}.card span{color:var(--muted);font-size:14px}
+.brandband{margin-top:34px;background:var(--ink);color:#fff;border-radius:18px;padding:28px 24px}
+.brandband h2{color:var(--sponge)}.brandband .btn{background:var(--sponge);color:var(--ink)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;font:500 15px Figtree,sans-serif;cursor:pointer;text-decoration:none}
+.chip.on{background:var(--ink);color:#fff}
+.pd{display:grid;gap:24px}
+@media(min-width:760px){.pd{grid-template-columns:1fr 1fr}}
+.pd h1{font-size:34px;margin:8px 0}
+.price{font-size:26px;font-weight:600;margin:6px 0 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qb{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--ink);background:#fff;font-size:20px;cursor:pointer}
+.sec{margin-top:22px}.sec h3{font-size:18px;margin-bottom:4px}.sec p{margin:0;white-space:pre-line}
+.line{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.total{display:flex;justify-content:space-between;font-size:22px;font-weight:600;padding:18px 0}
+form{display:grid;gap:12px;max-width:460px}
+label{display:grid;gap:4px;font-weight:500;font-size:15px}
+input,textarea{font:16px Figtree,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.msg{padding:12px 14px;border-radius:10px;background:var(--mist)}.msg.err{background:#fde8e6;color:var(--warn)}
+.back{font-size:14px;color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:22px 18px;text-align:center;color:var(--muted);font-size:14px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="logo" href="#/">PIC’S</a>
+  <nav aria-label="Main">
+    <a href="#/shop">Shop</a><a href="#/brand">Our Brand</a><a href="#/blog">Blog</a>
+    <a href="#/hiring">Hiring</a><a href="#/sell">Sell on PIC</a><a href="#/signin" id="nav-auth">Sign in</a>
+  </nav>
+  <a class="cartb" href="#/cart">Cart (<span id="cc">0</span>)</a>
+</div></header>
+<main id="app"><div class="wrap">Loading…</div></main>
+<footer>© PIC’S Cleaning Solutions</footer>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const C = window.STORE_CONFIG || {};
+const sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const naira = n => '₦' + Number(n).toLocaleString('en-NG');
+let cats = [], prods = [], user = null, curP, curV = 0, qty = 1;
+let cart = [];
+try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
+
+function saveCart() {
+  try { localStorage.setItem('cart', JSON.stringify(cart)); } catch (e) {}
+  $('#cc').textContent = cart.reduce((a, i) => a + i.qty, 0);
+}
+function toast(t) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 1800);
+}
+const findV = id => { for (const p of prods) for (const v of p.v) if (v.id === id) return v; };
+const minPrice = p => p.v.length ? Math.min(...p.v.map(v => Number(v.price))) : null;
+const img = p => p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}">` : esc(p.name.charAt(0));
+const card = p => `<a class="card" href="#/product/${esc(p.slug)}"><div class="pimg">${img(p)}</div><div class="t"><b>${esc(p.name)}</b><span>${p.v.length ? (p.v.length > 1 ? 'From ' : '') + naira(minPrice(p)) : 'Unavailable'}</span></div></a>`;
+const sec = (h, t) => t ? `<div class="sec"><h3>${h}</h3><p>${esc(t)}</p></div>` : '';
+const nf = () => $('#app').innerHTML = '<section class="wrap"><h1>Page not found</h1><p><a href="#/shop">Go to the shop</a></p></section>';
+
+async function load() {
+  const [c, p] = await Promise.all([
+    sb.from('categories').select('*').order('sort_order'),
+    sb.from('products').select('id,name,slug,description,how_to_use,not_for,is_own_brand,product_variants(id,name,price,stock,is_active,sort_order),product_images(url,sort_order),product_categories(category_id)').eq('is_active', true).order('name')
+  ]);
+  if (c.error || p.error) throw (c.error || p.error);
+  cats = c.data;
+  prods = p.data.map(x => ({
+    ...x,
+    v: x.product_variants.filter(v => v.is_active).sort((a, b) => a.sort_order - b.sort_order),
+    cids: x.product_categories.map(k => k.category_id),
+    img: (x.product_images.slice().sort((a, b) => a.sort_order - b.sort_order)[0] || {}).url
+  }));
+}
+
+function home() {
+  const top = cats.filter(c => !c.parent_id);
+  $('#app').innerHTML = `
+  <div class="hero"><div class="in">
+    <h1>Your No. 1 cleaning store</h1>
+    <p>Tools, machines and cleaning products for homes, offices and businesses.</p>
+    <a class="btn" href="#/shop">Shop now</a><a class="btn alt" href="#/brand">See PIC’S products</a>
+  </div></div>
+  <section class="wrap"><h2>Shop by category</h2>
+    <div class="tiles">${top.map(c => `<a class="tile" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>
+    <div class="brandband"><h2>Made by PIC’S</h2><p>Our own cleaning products, with clear instructions for every job.</p><a class="btn" href="#/brand">Explore our products</a></div>
+  </section>`;
+}
+
+function shop(slug) {
+  const top = cats.filter(c => !c.parent_id);
+  const cur = cats.find(c => c.slug === slug);
+  let list = prods;
+  if (cur) {
+    const ids = [cur.id, ...cats.filter(c => c.parent_id === cur.id).map(c => c.id)];
+    list = prods.filter(p => p.cids.some(i => ids.includes(i)));
+  }
+  const subs = cur ? cats.filter(c => c.parent_id === cur.id) : [];
+  $('#app').innerHTML = `<section class="wrap"><h1>${esc(cur ? cur.name : 'Shop')}</h1><br>
+  <div class="filters"><a class="chip ${cur ? '' : 'on'}" href="#/shop">All</a>${top.map(c => `<a class="chip ${cur && cur.id === c.id ? 'on' : ''}" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>
+  ${subs.length ? `<div class="filters">${subs.map(c => `<a class="chip" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
+  ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<p class="msg">No products here yet. Check back soon.</p>'}</section>`;
+}
+
+function brand() {
+  const list = prods.filter(p => p.is_own_brand);
+  $('#app').innerHTML = `<section class="wrap"><h1>PIC’S cleaning products</h1><p>Our own brand, made for tough jobs.</p><br>
+  ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<p class="msg">Our products are being added. Check back soon.</p>'}</section>`;
+}
+
+function product(slug) {
+  const p = prods.find(x => x.slug === slug);
+  if (!p) return nf();
+  curP = p; curV = 0; qty = 1;
+  $('#app').innerHTML = `<section class="wrap pd"><div class="pimg">${img(p)}</div><div>
+    <a class="back" href="#/shop">Back to shop</a><h1>${esc(p.name)}</h1>
+    <p class="price" id="pp"></p><div class="chips" id="chips"></div>
+    <div class="row"><button class="qb" onclick="setQty(-1)" aria-label="Fewer">−</button><b id="qn">1</b><button class="qb" onclick="setQty(1)" aria-label="More">+</button>
+    <button class="btn" id="add" onclick="addCart()">Add to cart</button></div>
+    ${sec('About', p.description)}${sec('How to use', p.how_to_use)}${sec('Do not use it for', p.not_for)}</div></section>`;
+  drawV();
+}
+function drawV() {
+  const p = curP, v = p.v[curV];
+  $('#chips').innerHTML = p.v.length > 1 ? p.v.map((x, i) => `<button class="chip ${i === curV ? 'on' : ''}" onclick="pickV(${i})">${esc(x.name)}</button>`).join('') : '';
+  $('#pp').textContent = v ? naira(v.price) : 'Unavailable';
+  $('#add').disabled = !v || v.stock < 1;
+  $('#add').textContent = v && v.stock < 1 ? 'Out of stock' : 'Add to cart';
+  $('#qn').textContent = qty;
+}
+function pickV(i) { curV = i; qty = 1; drawV(); }
+function setQty(d) { const v = curP.v[curV]; qty = Math.max(1, Math.min(qty + d, v ? v.stock : 1)); drawV(); }
+function addCart() {
+  const v = curP.v[curV]; if (!v) return;
+  const name = curP.name + (curP.v.length > 1 ? ' – ' + v.name : '');
+  const ex = cart.find(i => i.id === v.id);
+  if (ex) ex.qty = Math.min(ex.qty + qty, v.stock); else cart.push({ id: v.id, name, price: v.price, qty });
+  saveCart(); toast('Added to cart');
+}
+
+function syncCart() {
+  cart = cart.filter(i => findV(i.id));
+  cart.forEach(i => { const v = findV(i.id); i.price = v.price; i.qty = Math.min(i.qty, Math.max(v.stock, 1)); });
+  saveCart();
+}
+const cartTotal = () => cart.reduce((a, i) => a + i.price * i.qty, 0);
+function cartPg() {
+  syncCart();
+  $('#app').innerHTML = `<section class="wrap"><h1>Your cart</h1>${cart.length ? `
+  ${cart.map(i => `<div class="line"><div><b>${esc(i.name)}</b><br><span>${naira(i.price)} each</span></div>
+    <div class="row"><button class="qb" onclick="chg('${i.id}',-1)" aria-label="Fewer">−</button><b>${i.qty}</b><button class="qb" onclick="chg('${i.id}',1)" aria-label="More">+</button>
+    <button class="chip" onclick="rm('${i.id}')">Remove</button></div></div>`).join('')}
+  <div class="total"><span>Total</span><span>${naira(cartTotal())}</span></div>
+  <a class="btn" href="#/checkout">Checkout</a>` : '<p class="msg">Your cart is empty. <a href="#/shop">Start shopping</a></p>'}</section>`;
+}
+function chg(id, d) {
+  const i = cart.find(x => x.id === id), v = findV(id);
+  i.qty = Math.max(1, Math.min(i.qty + d, v.stock)); saveCart(); cartPg();
+}
+function rm(id) { cart = cart.filter(i => i.id !== id); saveCart(); cartPg(); }
+
+function checkout() {
+  syncCart();
+  if (!cart.length) { location.hash = '#/cart'; return; }
+  if (!user) { location.hash = '#/signin'; toast('Sign in to check out'); return; }
+  $('#app').innerHTML = `<section class="wrap"><h1>Checkout</h1><p>Total: <b>${naira(cartTotal())}</b></p><br>
+  <form onsubmit="place(event)">
+    <label>Full name<input name="n" required autocomplete="name"></label>
+    <label>Phone number<input name="ph" type="tel" required autocomplete="tel"></label>
+    <label>Delivery address<textarea name="ad" rows="3" required autocomplete="street-address"></textarea></label>
+    <label>City<input name="ci" required></label>
+    <label>State<input name="st" required></label>
+    <div id="err"></div><button class="btn" id="pl">Place order</button>
+  </form></section>`;
+}
+async function place(e) {
+  e.preventDefault();
+  const f = e.target, b = $('#pl'); b.disabled = true; $('#err').innerHTML = '';
+  try {
+    const { data: o, error } = await sb.from('orders').insert({
+      user_id: user.id, customer_name: f.n.value.trim(), phone: f.ph.value.trim(),
+      address: f.ad.value.trim(), city: f.ci.value.trim(), state: f.st.value.trim(), total: cartTotal()
+    }).select('id').single();
+    if (error) throw error;
+    const items = cart.map(i => ({ order_id: o.id, variant_id: i.id, name: i.name, unit_price: i.price, quantity: i.qty }));
+    const r = await sb.from('order_items').insert(items);
+    if (r.error) throw r.error;
+    cart = []; saveCart();
+    $('#app').innerHTML = `<section class="wrap"><h1>Order received</h1><p class="msg">Thank you. Your order is saved. Online payment is coming soon, so we will contact you on your phone to complete it.</p><br><a class="btn" href="#/shop">Keep shopping</a></section>`;
+  } catch (er) {
+    $('#err').innerHTML = `<p class="msg err">Could not place the order: ${esc(er.message)}</p>`; b.disabled = false;
+  }
+}
+
+function signin() {
+  if (user) {
+    $('#app').innerHTML = `<section class="wrap"><h1>You are signed in</h1><p>${esc(user.email)}</p><br><button class="btn" onclick="out()">Sign out</button></section>`;
+    return;
+  }
+  $('#app').innerHTML = `<section class="wrap"><h1>Sign in</h1><br>
+  <form onsubmit="auth(event)">
+    <label>Email<input name="e" type="email" required autocomplete="email"></label>
+    <label>Password<input name="p" type="password" minlength="6" required autocomplete="current-password"></label>
+    <div id="err"></div>
+    <div class="row"><button class="btn" data-m="in">Sign in</button><button class="btn alt" data-m="up" style="margin:0">Create account</button></div>
+  </form></section>`;
+}
+async function auth(e) {
+  e.preventDefault();
+  const f = e.target, mode = e.submitter ? e.submitter.dataset.m : 'in';
+  $('#err').innerHTML = '';
+  const cred = { email: f.e.value.trim(), password: f.p.value };
+  const r = mode === 'up'
+    ? await sb.auth.signUp({ ...cred, options: { emailRedirectTo: location.origin + location.pathname } })
+    : await sb.auth.signInWithPassword(cred);
+  if (r.error) { $('#err').innerHTML = `<p class="msg err">${esc(r.error.message)}</p>`; return; }
+  if (mode === 'up' && !r.data.session) { $('#err').innerHTML = '<p class="msg">Account created. Check your email and tap the link to confirm, then sign in.</p>'; return; }
+  toast('Signed in'); location.hash = cart.length ? '#/checkout' : '#/';
+}
+async function out() { await sb.auth.signOut(); toast('Signed out'); location.hash = '#/'; }
+
+function soon(name) {
+  $('#app').innerHTML = `<section class="wrap"><h1>${esc(name)}</h1><p class="msg">This page is coming soon.</p></section>`;
+}
+
+function route() {
+  if (!cats.length && !prods.length && window.__loadErr) return;
+  const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
+  const m = { '': home, shop: () => shop(b), product: () => product(b), brand, cart: cartPg, checkout, signin,
+    blog: () => soon('Blog'), hiring: () => soon('Machine hiring'), sell: () => soon('Sell on PIC') };
+  (m[a] || home)();
+  window.scrollTo(0, 0);
+}
+
+function setUser(u) { user = u; $('#nav-auth').textContent = u ? 'Account' : 'Sign in'; }
+(async () => {
+  saveCart();
+  try {
+    const { data } = await sb.auth.getSession(); setUser(data.session ? data.session.user : null);
+    sb.auth.onAuthStateChange((_e, s) => setUser(s ? s.user : null));
+    await load();
+  } catch (er) {
+    window.__loadErr = true;
+    $('#app').innerHTML = `<section class="wrap"><h1>Could not load the store</h1><p class="msg err">${esc(er.message || er)}</p><p>Check that config.js has the right Supabase URL and key.</p></section>`;
+    return;
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
