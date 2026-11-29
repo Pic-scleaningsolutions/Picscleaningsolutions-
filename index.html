@@ -40,6 +40,9 @@ h2{font-size:28px;margin-bottom:16px}
 .card .t{padding:10px 12px 14px}.card b{display:block;font-weight:600}.card span{color:var(--muted);font-size:14px}
 .brandband{margin-top:34px;background:var(--ink);color:#fff;border-radius:18px;padding:28px 24px}
 .brandband h2{color:var(--sponge)}.brandband .btn{background:var(--sponge);color:var(--ink)}
+.swipe{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.swipe .card{flex:0 0 200px;scroll-snap-align:start}
+small{color:var(--muted)}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .chip{border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;font:500 15px Figtree,sans-serif;cursor:pointer;text-decoration:none}
 .chip.on{background:var(--ink);color:#fff}
@@ -68,7 +71,7 @@ footer{border-top:1px solid var(--line);padding:22px 18px;text-align:center;colo
 <header><div class="bar">
   <a class="logo" href="#/">Home</a>
   <nav aria-label="Main">
-    <a href="#/shop">Shop</a><a href="#/brand">Pic's</a><a href="#/blog">Blog</a>
+    <a href="#/shop">Shop</a><a href="#/kits">Kits</a><a href="#/brand">PIC’S</a><a href="#/blog">Blog</a>
     <a href="#/hiring">Hiring</a><a href="#/sell">Sell on PIC</a><a href="#/signin" id="nav-auth">Sign in</a>
   </nav>
   <a class="cartb" href="#/cart">Cart (<span id="cc">0</span>)</a>
@@ -94,7 +97,7 @@ try {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira = n => '₦' + Number(n).toLocaleString('en-NG');
-let cats = [], prods = [], user = null, curP, curV = 0, qty = 1;
+let cats = [], prods = [], kits = [], user = null, curP, curV = 0, qty = 1;
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
 
@@ -114,11 +117,13 @@ const sec = (h, t) => t ? `<div class="sec"><h3>${h}</h3><p>${esc(t)}</p></div>`
 const nf = () => $('#app').innerHTML = '<section class="wrap"><h1>Page not found</h1><p><a href="#/shop">Go to the shop</a></p></section>';
 
 async function load() {
-  const [c, p] = await Promise.all([
+  const [c, p, k] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
-    sb.from('products').select('id,name,slug,description,how_to_use,not_for,is_own_brand,product_variants(id,name,price,stock,is_active,sort_order),product_images(url,sort_order),product_categories(category_id)').eq('is_active', true).order('name')
+    sb.from('products').select('id,name,slug,description,how_to_use,not_for,is_own_brand,product_variants(id,name,price,stock,is_active,sort_order),product_images(url,sort_order),product_categories(category_id)').eq('is_active', true).order('name'),
+    sb.from('kits').select('*,kit_items(quantity,variant_id)').eq('is_active', true).order('sort_order')
   ]);
   if (c.error || p.error) throw (c.error || p.error);
+  kits = k.error ? [] : k.data;
   cats = c.data;
   prods = p.data.map(x => ({
     ...x,
@@ -138,6 +143,7 @@ function home() {
   </div></div>
   <section class="wrap"><h2>Shop by category</h2>
     <div class="tiles">${top.map(c => `<a class="tile" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>
+    ${kits.length ? `<h2 style="margin-top:34px">Cleaning kits</h2><p>Don’t know where to start? We got you.</p><div class="swipe">${kits.map(kitCard).join('')}</div><p><a href="#/kits">See all kits</a></p>` : ''}
     <div class="brandband"><h2>Made by PIC’S</h2><p>Our own cleaning products, with clear instructions for every job.</p><a class="btn" href="#/brand">Explore our products</a></div>
   </section>`;
 }
@@ -193,9 +199,42 @@ function addCart() {
   saveCart(); toast('Added to cart');
 }
 
+const kitItems = k => k.kit_items.map(ki => {
+  const v = findV(ki.variant_id); if (!v) return null;
+  return { v, p: prods.find(x => x.v.includes(v)), q: ki.quantity };
+}).filter(Boolean);
+const kitWorth = k => kitItems(k).reduce((a, i) => a + Number(i.v.price) * i.q, 0);
+const kitCard = k => `<a class="card" href="#/kit/${esc(k.slug)}"><div class="pimg">${esc(k.name.charAt(0))}</div><div class="t"><b>${esc(k.name)}</b><span>${naira(k.price)}</span></div></a>`;
+
+function kitsPg() {
+  $('#app').innerHTML = `<section class="wrap"><h1>Cleaning starter kits</h1>
+  <p>Start your cleaning journey with PIC. Everything you need, carefully put together in practical cleaning kits.</p><br>
+  ${kits.length ? `<div class="grid">${kits.map(kitCard).join('')}</div>` : '<p class="msg">Our kits are being added. Check back soon.</p>'}</section>`;
+}
+function kitPg(slug) {
+  const k = kits.find(x => x.slug === slug); if (!k) return nf();
+  const it = kitItems(k), worth = kitWorth(k);
+  $('#app').innerHTML = `<section class="wrap"><a class="back" href="#/kits">All kits</a><h1>${esc(k.name)}</h1>
+  ${k.tagline ? `<p>${esc(k.tagline)}</p>` : ''}${k.description ? `<p>${esc(k.description)}</p>` : ''}
+  <h2 style="margin-top:20px">What’s inside</h2>
+  ${it.map(i => `<div class="line"><div><b>${esc(i.p.name)}${i.p.v.length > 1 ? ' – ' + esc(i.v.name) : ''}</b> × ${i.q}<br><small>${esc(i.p.description || '')}</small></div><span>${naira(Number(i.v.price) * i.q)}</span></div>`).join('')}
+  <div class="total"><span>Kit price</span><span>${naira(k.price)}</span></div>
+  ${worth > Number(k.price) ? `<p class="msg">Bought separately: ${naira(worth)}. You save ${naira(worth - Number(k.price))}.</p>` : ''}
+  ${k.instalment_available ? '<p class="msg">Instalment option available. We will confirm the plan with you after you order.</p>' : ''}<br>
+  <button class="btn" onclick="addKit('${k.id}')">Add kit to cart</button></section>`;
+}
+function addKit(id) {
+  const k = kits.find(x => x.id === id), ex = cart.find(i => i.kit && i.id === id);
+  if (ex) ex.qty++; else cart.push({ id, kit: true, name: k.name + ' (kit)', price: k.price, qty: 1 });
+  saveCart(); toast('Kit added to cart');
+}
+
 function syncCart() {
-  cart = cart.filter(i => findV(i.id));
-  cart.forEach(i => { const v = findV(i.id); i.price = v.price; i.qty = Math.min(i.qty, Math.max(v.stock, 1)); });
+  cart = cart.filter(i => i.kit ? kits.some(k => k.id === i.id) : findV(i.id));
+  cart.forEach(i => {
+    if (i.kit) { i.price = kits.find(k => k.id === i.id).price; return; }
+    const v = findV(i.id); i.price = v.price; i.qty = Math.min(i.qty, Math.max(v.stock, 1));
+  });
   saveCart();
 }
 const cartTotal = () => cart.reduce((a, i) => a + i.price * i.qty, 0);
@@ -210,7 +249,7 @@ function cartPg() {
 }
 function chg(id, d) {
   const i = cart.find(x => x.id === id), v = findV(id);
-  i.qty = Math.max(1, Math.min(i.qty + d, v.stock)); saveCart(); cartPg();
+  i.qty = Math.max(1, Math.min(i.qty + d, v ? v.stock : 99)); saveCart(); cartPg();
 }
 function rm(id) { cart = cart.filter(i => i.id !== id); saveCart(); cartPg(); }
 
@@ -237,7 +276,7 @@ async function place(e) {
       address: f.ad.value.trim(), city: f.ci.value.trim(), state: f.st.value.trim(), total: cartTotal()
     }).select('id').single();
     if (error) throw error;
-    const items = cart.map(i => ({ order_id: o.id, variant_id: i.id, name: i.name, unit_price: i.price, quantity: i.qty }));
+    const items = cart.map(i => ({ order_id: o.id, variant_id: i.kit ? null : i.id, kit_id: i.kit ? i.id : null, name: i.name, unit_price: i.price, quantity: i.qty }));
     const r = await sb.from('order_items').insert(items);
     if (r.error) throw r.error;
     cart = []; saveCart();
@@ -281,7 +320,7 @@ function soon(name) {
 function route() {
   if (!cats.length && !prods.length && window.__loadErr) return;
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
-  const m = { '': home, shop: () => shop(b), product: () => product(b), brand, cart: cartPg, checkout, signin,
+  const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), brand, cart: cartPg, checkout, signin,
     blog: () => soon('Blog'), hiring: () => soon('Machine hiring'), sell: () => soon('Sell on PIC') };
   (m[a] || home)();
   window.scrollTo(0, 0);
