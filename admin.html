@@ -54,7 +54,7 @@ async function start() {
   const { data: ok, error } = await sb.rpc('is_admin');
   $('#so').hidden = false;
   if (error || !ok) { $('#app').innerHTML = '<p class="msg err">This account is not an admin.</p>'; return; }
-  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
+  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
   tab('p');
 }
 function loginView() {
@@ -71,7 +71,70 @@ async function login(e) {
   start();
 }
 async function out() { await sb.auth.signOut(); say(''); loginView(); }
-function tab(t) { say(''); t === 'p' ? productsView() : ordersView(); }
+function tab(t) { say(''); t === 'p' ? productsView() : t === 'k' ? kitsView() : ordersView(); }
+
+let vopts = '';
+async function kitsView() {
+  const [pv, k] = await Promise.all([
+    sb.from('product_variants').select('id,name,products(name)').order('name'),
+    sb.from('kits').select('*,kit_items(quantity,variant_id)').order('sort_order')
+  ]);
+  if (pv.error || k.error) return say((pv.error || k.error).message, 1);
+  const names = {};
+  vopts = pv.data.map(v => {
+    const n = (v.products ? v.products.name : '') + ' – ' + v.name; names[v.id] = n;
+    return `<option value="${v.id}">${esc(n)}</option>`;
+  }).join('');
+  $('#v').innerHTML = `<h2>Create a kit</h2><form class="box" onsubmit="addKit(event)">
+    <label>Kit name<input id="kn" placeholder="e.g. Starter Kit" required></label>
+    <label>Short line<input id="kt" placeholder="e.g. Everything you need to get started"></label>
+    <label>Description<textarea id="kd" rows="2"></textarea></label>
+    <label>Total kit price (₦)<input id="kp" type="number" min="0" step="any" required></label>
+    <label class="own" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="ki"> Instalment option available</label>
+    <label>Position (1 = first)<input id="ko" type="number" min="0" value="1"></label>
+    <b>Products in this kit</b><div id="kis"></div>
+    <button type="button" class="btn alt sm" onclick="addKitRow()">+ Add another product</button>
+    <button class="btn" type="submit">Save kit</button></form>
+  <h2>Your kits</h2>${k.data.map(x => `<div class="box"><div class="row"><div><b>${esc(x.name)}</b> · ${naira(x.price)}<br><small>${x.is_active ? 'Visible' : 'Hidden'}${x.instalment_available ? ' · instalments' : ''}</small></div>
+    <div><button class="btn alt sm" onclick="kitPrice('${x.id}',${x.price})">Price</button> <button class="btn alt sm" onclick="toggleKit('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div></div>
+    <ul>${x.kit_items.map(i => `<li>${esc(names[i.variant_id] || 'Unknown')} × ${i.quantity}</li>`).join('')}</ul></div>`).join('') || '<p>No kits yet.</p>'}`;
+  addKitRow();
+}
+function addKitRow() {
+  const d = document.createElement('div'); d.className = 'vr'; d.style.gridTemplateColumns = '3fr 1fr';
+  d.innerHTML = `<select class="ks">${vopts}</select><input class="kq" type="number" min="1" value="1">`;
+  $('#kis').appendChild(d);
+}
+async function addKit(e) {
+  e.preventDefault();
+  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+  try {
+    const name = $('#kn').value.trim();
+    const items = [...document.querySelectorAll('#kis .vr')].map(r => ({ variant_id: r.querySelector('.ks').value, quantity: Number(r.querySelector('.kq').value) || 1 })).filter(i => i.variant_id);
+    if (!items.length) throw new Error('Add at least one product.');
+    const ins = s => sb.from('kits').insert({
+      name, slug: s, tagline: $('#kt').value.trim() || null, description: $('#kd').value.trim() || null,
+      price: Number($('#kp').value), instalment_available: $('#ki').checked, sort_order: Number($('#ko').value || 0)
+    }).select('id').single();
+    let sl = slug(name) || 'kit', r = await ins(sl);
+    if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+    if (r.error) throw r.error;
+    const x = await sb.from('kit_items').insert(items.map(i => ({ ...i, kit_id: r.data.id })));
+    if (x.error) throw x.error;
+    await kitsView(); say('Kit saved.');
+  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+}
+async function toggleKit(id, cur) {
+  const { error } = await sb.from('kits').update({ is_active: !cur }).eq('id', id);
+  if (error) return say(error.message, 1);
+  kitsView();
+}
+async function kitPrice(id, pr) {
+  const p = prompt('Kit price (₦)', pr); if (p === null) return;
+  const { error } = await sb.from('kits').update({ price: Number(p) }).eq('id', id);
+  if (error) return say(error.message, 1);
+  kitsView();
+}
 
 async function productsView() {
   const [c, p] = await Promise.all([
