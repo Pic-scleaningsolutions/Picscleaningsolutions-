@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PIC’S Admin</title>
+<style>
+:root{--ink:#12343b;--sponge:#86c232;--mist:#e3f1ee;--line:#d3e3df;--warn:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:#f8fbfa}
+header{background:var(--ink);color:var(--sponge);padding:12px 18px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+header button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:8px;padding:6px 12px}
+.wrap{max-width:820px;margin:0 auto;padding:18px}
+h2{margin:22px 0 10px}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:600 16px system-ui;cursor:pointer}
+.btn[disabled]{opacity:.5}.btn.sm{padding:6px 12px;font-size:14px}.btn.alt{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+form{display:grid;gap:10px}
+label{display:grid;gap:3px;font-weight:600;font-size:14px}
+input,textarea,select{font:16px system-ui;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.checks{display:grid;gap:4px}.checks label{font-weight:400;display:flex;gap:8px;align-items:center}
+.checks input,.own input{width:auto}
+.vr{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px}
+.msg{padding:10px 12px;border-radius:10px;background:var(--mist)}.msg.err{background:#fde8e6;color:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+small{color:#587077}
+img.th{width:56px;height:56px;object-fit:cover;border-radius:8px;margin-right:10px}
+</style>
+</head>
+<body>
+<header><span>PIC’S Admin</span><button id="so" hidden onclick="out()">Sign out</button></header>
+<div class="wrap"><p id="m" class="msg" hidden></p><div id="app">Loading…</div></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const C = window.STORE_CONFIG || {};
+let sb;
+try { sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KEY); }
+catch (er) { document.getElementById('app').textContent = 'Setup problem: check config.js'; throw er; }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const naira = n => '₦' + Number(n).toLocaleString('en-NG');
+const slug = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let cats = [];
+
+function say(t, err) { const m = $('#m'); m.className = 'msg' + (err ? ' err' : ''); m.textContent = t || ''; m.hidden = !t; }
+
+async function start() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return loginView();
+  const { data: ok, error } = await sb.rpc('is_admin');
+  $('#so').hidden = false;
+  if (error || !ok) { $('#app').innerHTML = '<p class="msg err">This account is not an admin.</p>'; return; }
+  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
+  tab('p');
+}
+function loginView() {
+  $('#so').hidden = true;
+  $('#app').innerHTML = `<h2>Admin sign in</h2><form onsubmit="login(event)">
+  <label>Email<input id="le" type="email" required></label>
+  <label>Password<input id="lp" type="password" required></label>
+  <button class="btn">Sign in</button></form>`;
+}
+async function login(e) {
+  e.preventDefault(); say('');
+  const { error } = await sb.auth.signInWithPassword({ email: $('#le').value.trim(), password: $('#lp').value });
+  if (error) return say(error.message, 1);
+  start();
+}
+async function out() { await sb.auth.signOut(); say(''); loginView(); }
+function tab(t) { say(''); t === 'p' ? productsView() : ordersView(); }
+
+async function productsView() {
+  const [c, p] = await Promise.all([
+    sb.from('categories').select('*').order('sort_order'),
+    sb.from('products').select('id,name,is_active,is_own_brand,product_variants(id,name,price,stock,sort_order),product_images(url)').order('created_at', { ascending: false })
+  ]);
+  if (c.error || p.error) return say((c.error || p.error).message, 1);
+  cats = c.data;
+  const top = cats.filter(x => !x.parent_id);
+  const opts = top.flatMap(t => [t, ...cats.filter(x => x.parent_id === t.id).map(s => ({ ...s, name: '— ' + s.name }))]);
+  $('#v').innerHTML = `<h2>Add a product</h2><form class="box" onsubmit="addProduct(event)">
+    <label>Product name<input id="pn" required></label>
+    <label>Description<textarea id="pd" rows="2"></textarea></label>
+    <label>How to use<textarea id="ph" rows="2"></textarea></label>
+    <label>Do not use it for<textarea id="pnf" rows="2"></textarea></label>
+    <label class="own" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="po"> PIC’S own brand product</label>
+    <b>Categories</b><div class="checks">${opts.map(o => `<label><input type="checkbox" class="cb" value="${o.id}"> ${esc(o.name)}</label>`).join('')}</div>
+    <b>Sizes / types and prices</b><div id="vrs"></div>
+    <button type="button" class="btn alt sm" onclick="addRow()">+ Add another size or type</button>
+    <label>Photo<input id="pf" type="file" accept="image/*"></label>
+    <button class="btn" type="submit">Save product</button></form>
+  <h2>Your products</h2>${p.data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.product_images[0] ? `<img class="th" src="${esc(x.product_images[0].url)}" alt="">` : ''}<div><b>${esc(x.name)}</b>${x.is_own_brand ? ' <small>(PIC’S)</small>' : ''}<br><small>${x.is_active ? 'Visible' : 'Hidden'}</small></div></div>
+    <button class="btn alt sm" onclick="toggle('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div>
+    ${x.product_variants.slice().sort((a, b) => a.sort_order - b.sort_order).map(v => `<div class="row" style="margin-top:6px"><span>${esc(v.name)} · ${naira(v.price)} · stock ${v.stock}</span><button class="btn alt sm" onclick="editV('${v.id}',${v.price},${v.stock})">Edit</button></div>`).join('')}</div>`).join('') || '<p>No products yet.</p>'}`;
+  addRow();
+}
+function addRow() {
+  const d = document.createElement('div'); d.className = 'vr';
+  d.innerHTML = '<input class="vn" placeholder="Name (e.g. Small)"><input class="vp" type="number" min="0" step="any" placeholder="Price ₦"><input class="vs" type="number" min="0" placeholder="Stock">';
+  $('#vrs').appendChild(d);
+}
+async function addProduct(e) {
+  e.preventDefault();
+  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+  try {
+    const name = $('#pn').value.trim();
+    const vs = [...document.querySelectorAll('.vr')].filter(r => r.querySelector('.vp').value !== '').map((r, i) => ({
+      name: r.querySelector('.vn').value.trim() || name, price: Number(r.querySelector('.vp').value),
+      stock: Number(r.querySelector('.vs').value || 0), sort_order: i + 1
+    }));
+    if (!vs.length) throw new Error('Add at least one price.');
+    const ins = s => sb.from('products').insert({
+      name, slug: s, description: $('#pd').value.trim() || null, how_to_use: $('#ph').value.trim() || null,
+      not_for: $('#pnf').value.trim() || null, is_own_brand: $('#po').checked
+    }).select('id').single();
+    let sl = slug(name) || 'product', r = await ins(sl);
+    if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+    if (r.error) throw r.error;
+    const id = r.data.id;
+    const cs = [...document.querySelectorAll('.cb:checked')].map(c => ({ product_id: id, category_id: c.value }));
+    if (cs.length) { const x = await sb.from('product_categories').insert(cs); if (x.error) throw x.error; }
+    const v = await sb.from('product_variants').insert(vs.map(x => ({ ...x, product_id: id })));
+    if (v.error) throw v.error;
+    const file = $('#pf').files[0];
+    if (file) {
+      const path = id + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const up = await sb.storage.from('product-images').upload(path, file);
+      if (up.error) throw up.error;
+      const url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      const im = await sb.from('product_images').insert({ product_id: id, url });
+      if (im.error) throw im.error;
+    }
+    await productsView(); say('Product added.');
+  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+}
+async function toggle(id, cur) {
+  const { error } = await sb.from('products').update({ is_active: !cur }).eq('id', id);
+  if (error) return say(error.message, 1);
+  productsView();
+}
+async function editV(id, pr, st) {
+  const p = prompt('Price (₦)', pr); if (p === null) return;
+  const s = prompt('Stock', st); if (s === null) return;
+  const { error } = await sb.from('product_variants').update({ price: Number(p), stock: Number(s) }).eq('id', id);
+  if (error) return say(error.message, 1);
+  productsView();
+}
+
+async function ordersView() {
+  const { data, error } = await sb.from('orders').select('*,order_items(name,unit_price,quantity)').order('created_at', { ascending: false }).limit(100);
+  if (error) return say(error.message, 1);
+  const sts = ['pending', 'paid', 'shipped', 'delivered', 'cancelled'];
+  $('#v').innerHTML = `<h2>Orders</h2>` + (data.map(o => `<div class="box"><div class="row"><b>${esc(o.customer_name)} · ${naira(o.total)}</b>
+    <select style="width:auto" onchange="setStatus('${o.id}',this.value)">${sts.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <small>${new Date(o.created_at).toLocaleString()}</small><br>${esc(o.phone)}<br>${esc(o.address)}, ${esc(o.city)}, ${esc(o.state)}
+    <ul>${o.order_items.map(i => `<li>${esc(i.name)} × ${i.quantity} (${naira(i.unit_price)})</li>`).join('')}</ul></div>`).join('') || '<p>No orders yet.</p>');
+}
+async function setStatus(id, s) {
+  const { error } = await sb.from('orders').update({ status: s }).eq('id', id);
+  say(error ? error.message : 'Status updated.', !!error);
+}
+start();
+</script>
+</body>
+</html>
