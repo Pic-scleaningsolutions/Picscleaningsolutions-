@@ -97,7 +97,7 @@ try {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira = n => '₦' + Number(n).toLocaleString('en-NG');
-let cats = [], prods = [], kits = [], user = null, curP, curV = 0, qty = 1;
+let cats = [], prods = [], kits = [], machines = [], user = null, curP, curV = 0, qty = 1;
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
 
@@ -117,13 +117,15 @@ const sec = (h, t) => t ? `<div class="sec"><h3>${h}</h3><p>${esc(t)}</p></div>`
 const nf = () => $('#app').innerHTML = '<section class="wrap"><h1>Page not found</h1><p><a href="#/shop">Go to the shop</a></p></section>';
 
 async function load() {
-  const [c, p, k] = await Promise.all([
+  const [c, p, k, m] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
     sb.from('products').select('id,name,slug,description,how_to_use,not_for,is_own_brand,product_variants(id,name,price,stock,is_active,sort_order),product_images(url,sort_order),product_categories(category_id)').eq('is_active', true).order('name'),
-    sb.from('kits').select('*,kit_items(quantity,variant_id)').eq('is_active', true).order('sort_order')
+    sb.from('kits').select('*,kit_items(quantity,variant_id)').eq('is_active', true).order('sort_order'),
+    sb.from('rental_machines').select('*').eq('is_active', true).order('name')
   ]);
   if (c.error || p.error) throw (c.error || p.error);
   kits = k.error ? [] : k.data;
+  machines = m.error ? [] : m.data;
   cats = c.data;
   prods = p.data.map(x => ({
     ...x,
@@ -313,6 +315,44 @@ async function auth(e) {
 }
 async function out() { await sb.auth.signOut(); toast('Signed out'); location.hash = '#/'; }
 
+const mImg = m => m.image_url ? `<img src="${esc(m.image_url)}" alt="${esc(m.name)}">` : esc(m.name.charAt(0));
+const mPrice = m => m.price_per_day != null ? naira(m.price_per_day) + ' / day' : 'Ask for price';
+
+function hiringPg() {
+  $('#app').innerHTML = `<section class="wrap"><h1>Machine hiring</h1>
+  <p>Rent the right cleaning machine for the job. Pick a machine to see how it works, then send a request.</p><br>
+  ${machines.length ? `<div class="grid">${machines.map(m => `<a class="card" href="#/hire/${esc(m.slug)}"><div class="pimg">${mImg(m)}</div><div class="t"><b>${esc(m.name)}</b><span>${mPrice(m)}</span></div></a>`).join('')}</div>` : '<p class="msg">Machines for hire are being added. Check back soon.</p>'}</section>`;
+}
+function hirePg(slug) {
+  const m = machines.find(x => x.slug === slug); if (!m) return nf();
+  const today = new Date().toISOString().slice(0, 10);
+  $('#app').innerHTML = `<section class="wrap pd"><div class="pimg">${mImg(m)}</div><div>
+  <a class="back" href="#/hiring">All machines</a><h1>${esc(m.name)}</h1>
+  <p class="price">${m.price_per_day != null ? naira(m.price_per_day) + ' per day' : 'Ask for a price'}</p>
+  ${m.deposit != null ? `<p><small>Deposit: ${naira(m.deposit)}</small></p>` : ''}
+  ${sec('About', m.description)}${sec('How to use', m.how_to_use)}
+  <h2 style="margin-top:24px">Request this machine</h2><br>
+  <form onsubmit="sendHire(event,'${m.id}')">
+    <label>Full name<input name="hn" required autocomplete="name"></label>
+    <label>Phone number<input name="hp" type="tel" required autocomplete="tel"></label>
+    <label>Where will it be used? (address)<textarea name="ha" rows="2" required></textarea></label>
+    <label>Start date<input name="hs" type="date" min="${today}" required></label>
+    <label>Number of days<input name="hd" type="number" min="1" value="1" required></label>
+    <label>Notes (optional)<textarea name="hx" rows="2"></textarea></label>
+    <div id="herr"></div><button class="btn" id="hb">Send request</button>
+  </form></div></section>`;
+}
+async function sendHire(e, id) {
+  e.preventDefault();
+  const f = e.target, b = $('#hb'); b.disabled = true; $('#herr').innerHTML = '';
+  const { error } = await sb.from('rental_requests').insert({
+    machine_id: id, customer_name: f.hn.value.trim(), phone: f.hp.value.trim(), address: f.ha.value.trim(),
+    start_date: f.hs.value, days: Number(f.hd.value), notes: f.hx.value.trim() || null
+  });
+  if (error) { $('#herr').innerHTML = `<p class="msg err">Could not send: ${esc(error.message)}</p>`; b.disabled = false; return; }
+  $('#app').innerHTML = '<section class="wrap"><h1>Request sent</h1><p class="msg">Thank you. We will contact you on your phone to confirm the hire.</p><br><a class="btn" href="#/hiring">See more machines</a></section>';
+}
+
 function soon(name) {
   $('#app').innerHTML = `<section class="wrap"><h1>${esc(name)}</h1><p class="msg">This page is coming soon.</p></section>`;
 }
@@ -321,7 +361,7 @@ function route() {
   if (!cats.length && !prods.length && window.__loadErr) return;
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
   const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), brand, cart: cartPg, checkout, signin,
-    blog: () => soon('Blog'), hiring: () => soon('Machine hiring'), sell: () => soon('Sell on PIC') };
+    blog: () => soon('Blog'), hiring: hiringPg, hire: () => hirePg(b), sell: () => soon('Sell on PIC') };
   (m[a] || home)();
   window.scrollTo(0, 0);
 }
