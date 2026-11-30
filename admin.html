@@ -54,7 +54,7 @@ async function start() {
   const { data: ok, error } = await sb.rpc('is_admin');
   $('#so').hidden = false;
   if (error || !ok) { $('#app').innerHTML = '<p class="msg err">This account is not an admin.</p>'; return; }
-  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
+  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
   tab('p');
 }
 function loginView() {
@@ -71,7 +71,68 @@ async function login(e) {
   start();
 }
 async function out() { await sb.auth.signOut(); say(''); loginView(); }
-function tab(t) { say(''); t === 'p' ? productsView() : t === 'k' ? kitsView() : ordersView(); }
+function tab(t) { say(''); t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : ordersView(); }
+
+async function hireView() {
+  const [m, r] = await Promise.all([
+    sb.from('rental_machines').select('*').order('created_at', { ascending: false }),
+    sb.from('rental_requests').select('*,rental_machines(name)').order('created_at', { ascending: false }).limit(100)
+  ]);
+  if (m.error || r.error) return say((m.error || r.error).message, 1);
+  const sts = ['new', 'contacted', 'confirmed', 'returned', 'cancelled'];
+  $('#v').innerHTML = `<h2>Add a machine for hire</h2><form class="box" onsubmit="addMachine(event)">
+    <label>Machine name<input id="mn" required></label>
+    <label>Description<textarea id="md" rows="2"></textarea></label>
+    <label>How to use<textarea id="mh" rows="3"></textarea></label>
+    <label>Price per day (₦)<input id="mp" type="number" min="0" step="any"></label>
+    <label>Deposit (₦)<input id="mx" type="number" min="0" step="any"></label>
+    <label>Photo<input id="mf" type="file" accept="image/*"></label>
+    <button class="btn" type="submit">Save machine</button></form>
+  <h2>Machines</h2>${m.data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.image_url ? `<img class="th" src="${esc(x.image_url)}" alt="">` : ''}<div><b>${esc(x.name)}</b><br><small>${x.price_per_day != null ? naira(x.price_per_day) + ' / day' : 'No price set'} · ${x.is_active ? 'Visible' : 'Hidden'}</small></div></div>
+    <div><button class="btn alt sm" onclick="machinePrice('${x.id}','${x.price_per_day ?? ''}')">Price</button> <button class="btn alt sm" onclick="toggleMachine('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div></div></div>`).join('') || '<p>No machines yet.</p>'}
+  <h2>Hire requests</h2>${r.data.map(q => `<div class="box"><div class="row"><b>${esc(q.rental_machines ? q.rental_machines.name : 'Machine')} · ${q.days} day${q.days > 1 ? 's' : ''}</b>
+    <select style="width:auto" onchange="reqStatus('${q.id}',this.value)">${sts.map(s => `<option ${s === q.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+    <small>From ${esc(q.start_date)} · sent ${new Date(q.created_at).toLocaleString()}</small><br>${esc(q.customer_name)} · ${esc(q.phone)}<br>${esc(q.address)}${q.notes ? `<br><small>Notes: ${esc(q.notes)}</small>` : ''}</div>`).join('') || '<p>No requests yet.</p>'}`;
+}
+async function addMachine(e) {
+  e.preventDefault();
+  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+  try {
+    const name = $('#mn').value.trim(), num = id => $(id).value === '' ? null : Number($(id).value);
+    const ins = s => sb.from('rental_machines').insert({
+      name, slug: s, description: $('#md').value.trim() || null, how_to_use: $('#mh').value.trim() || null,
+      price_per_day: num('#mp'), deposit: num('#mx')
+    }).select('id').single();
+    let sl = slug(name) || 'machine', r = await ins(sl);
+    if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+    if (r.error) throw r.error;
+    const file = $('#mf').files[0];
+    if (file) {
+      const path = 'rentals/' + r.data.id + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const up = await sb.storage.from('product-images').upload(path, file);
+      if (up.error) throw up.error;
+      const url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      const u = await sb.from('rental_machines').update({ image_url: url }).eq('id', r.data.id);
+      if (u.error) throw u.error;
+    }
+    await hireView(); say('Machine added.');
+  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+}
+async function toggleMachine(id, cur) {
+  const { error } = await sb.from('rental_machines').update({ is_active: !cur }).eq('id', id);
+  if (error) return say(error.message, 1);
+  hireView();
+}
+async function machinePrice(id, pr) {
+  const p = prompt('Price per day (₦). Leave empty for "Ask for price".', pr); if (p === null) return;
+  const { error } = await sb.from('rental_machines').update({ price_per_day: p.trim() === '' ? null : Number(p) }).eq('id', id);
+  if (error) return say(error.message, 1);
+  hireView();
+}
+async function reqStatus(id, s) {
+  const { error } = await sb.from('rental_requests').update({ status: s }).eq('id', id);
+  say(error ? error.message : 'Status updated.', !!error);
+}
 
 let vopts = '';
 async function kitsView() {
