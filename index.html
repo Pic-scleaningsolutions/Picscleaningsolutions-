@@ -40,6 +40,9 @@ h2{font-size:28px;margin-bottom:16px}
 .card .t{padding:10px 12px 14px}.card b{display:block;font-weight:600}.card span{color:var(--muted);font-size:14px}
 .brandband{margin-top:34px;background:var(--ink);color:#fff;border-radius:18px;padding:28px 24px}
 .brandband h2{color:var(--sponge)}.brandband .btn{background:var(--sponge);color:var(--ink)}
+.planbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.planbox ul{margin:8px 0 14px;padding-left:20px}
+summary.btn{list-style:none}summary.btn::-webkit-details-marker{display:none}
 .swipe{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
 .swipe .card{flex:0 0 200px;scroll-snap-align:start}
 small{color:var(--muted)}
@@ -71,7 +74,7 @@ footer{border-top:1px solid var(--line);padding:22px 18px;text-align:center;colo
 <header><div class="bar">
   <a class="logo" href="#/">Home</a>
   <nav aria-label="Main">
-    <a href="#/shop">Shop</a><a href="#/kits">Kits</a><a href="#/brand">PIC’S</a><a href="#/blog">Blog</a>
+    <a href="#/shop">Shop</a><a href="#/kits">Kits</a><a href="#/plans">Plans</a><a href="#/brand">PIC’S</a><a href="#/blog">Blog</a>
     <a href="#/hiring">Hiring</a><a href="#/sell">Sell on PIC</a><a href="#/signin" id="nav-auth">Sign in</a>
   </nav>
   <a class="cartb" href="#/cart">Cart (<span id="cc">0</span>)</a>
@@ -97,7 +100,7 @@ try {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira = n => '₦' + Number(n).toLocaleString('en-NG');
-let cats = [], prods = [], kits = [], machines = [], posts = [], user = null, curP, curV = 0, qty = 1;
+let cats = [], prods = [], kits = [], machines = [], posts = [], plans = [], user = null, curP, curV = 0, qty = 1;
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
 
@@ -117,17 +120,19 @@ const sec = (h, t) => t ? `<div class="sec"><h3>${h}</h3><p>${esc(t)}</p></div>`
 const nf = () => $('#app').innerHTML = '<section class="wrap"><h1>Page not found</h1><p><a href="#/shop">Go to the shop</a></p></section>';
 
 async function load() {
-  const [c, p, k, m, po] = await Promise.all([
+  const [c, p, k, m, po, rp] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
     sb.from('products').select('id,name,slug,description,how_to_use,not_for,is_own_brand,product_variants(id,name,price,stock,is_active,sort_order),product_images(url,sort_order),product_categories(category_id)').eq('is_active', true).order('name'),
     sb.from('kits').select('*,kit_items(quantity,variant_id)').eq('is_active', true).order('sort_order'),
     sb.from('rental_machines').select('*').eq('is_active', true).order('name'),
-    sb.from('posts').select('*').eq('is_published', true).order('created_at', { ascending: false })
+    sb.from('posts').select('*').eq('is_published', true).order('created_at', { ascending: false }),
+    sb.from('restock_plans').select('*,restock_plan_items(quantity,variant_id)').eq('is_active', true).order('sort_order')
   ]);
   if (c.error || p.error) throw (c.error || p.error);
   kits = k.error ? [] : k.data;
   machines = m.error ? [] : m.data;
   posts = po.error ? [] : po.data;
+  plans = rp.error ? [] : rp.data;
   cats = c.data;
   prods = p.data.map(x => ({
     ...x,
@@ -148,6 +153,7 @@ function home() {
   <section class="wrap"><h2>Shop by category</h2>
     <div class="tiles">${top.map(c => `<a class="tile" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>
     ${kits.length ? `<h2 style="margin-top:34px">Cleaning kits</h2><p>Don’t know where to start? We got you.</p><div class="swipe">${kits.map(kitCard).join('')}</div><p><a href="#/kits">See all kits</a></p>` : ''}
+    ${plans.length ? `<h2 style="margin-top:34px">Choose your monthly restock plan</h2><p>Never run out of cleaning supplies. Pick the plan that fits you.</p><a class="btn" href="#/plans">View plans</a>` : ''}
     <div class="brandband"><h2>Made by PIC’S</h2><p>Our own cleaning products, with clear instructions for every job.</p><a class="btn" href="#/brand">Explore our products</a></div>
   </section>`;
 }
@@ -368,6 +374,50 @@ function postPg(slug) {
   ${p.image_url ? `<div class="pimg" style="margin:14px 0;aspect-ratio:16/9"><img src="${esc(p.image_url)}" alt=""></div>` : ''}${body}<br><a class="btn" href="#/shop">Shop cleaning products</a></section>`;
 }
 
+const TYPES = ['Household', 'Cleaning Agency', 'Hotel', 'Hospital', 'Office', 'School', 'Restaurant', 'Other'];
+const tslug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const planCard = p => {
+  const items = p.restock_plan_items.map(i => {
+    const v = findV(i.variant_id); if (!v) return '';
+    const pr = prods.find(x => x.v.includes(v));
+    return `<li>${esc(pr.name)}${pr.v.length > 1 ? ' – ' + esc(v.name) : ''} × ${i.quantity}</li>`;
+  }).join('');
+  return `<div class="planbox"><h2 style="margin-bottom:4px">${esc(p.name)}</h2>
+  <p class="price" style="margin:0 0 8px">${naira(p.price)} <small>/ month</small></p>
+  ${p.description ? `<p>${esc(p.description)}</p>` : ''}
+  ${items ? `<b>What’s included</b><ul>${items}</ul>` : ''}
+  <details><summary class="btn">Subscribe to this plan</summary><br>
+  <form onsubmit="sendPlan(event,'${p.id}')">
+    <label>Full name<input name="sn" required autocomplete="name"></label>
+    <label>Phone number (for reminders)<input name="sp" type="tel" required autocomplete="tel"></label>
+    <label>How often?<select name="sf"><option>Every month</option><option>Every 3 months</option></select></label>
+    <label>Notes (optional)<textarea name="sx" rows="2"></textarea></label>
+    <div class="ferr"></div><button class="btn">Subscribe</button>
+  </form></details></div>`;
+};
+function plansPg(ts) {
+  const type = TYPES.find(t => tslug(t) === ts);
+  const chips = TYPES.map(t => `<a class="chip ${type === t ? 'on' : ''}" href="#/plans/${tslug(t)}">${esc(t)}</a>`).join('');
+  let body = '<p class="msg">Choose your customer type to see the plan that fits you.</p>';
+  if (type) {
+    const list = plans.filter(p => p.customer_type === type);
+    body = list.length ? list.map(planCard).join('') : `<p class="msg">We don’t have a ready-made plan for ${esc(type)} yet. Check back soon.</p>`;
+  }
+  $('#app').innerHTML = `<section class="wrap" style="max-width:700px"><h1>Monthly restock plans</h1>
+  <p>Let’s get to know your cleaning needs. What type of customer are you?</p><br>
+  <div class="filters">${chips}</div>${body}</section>`;
+}
+async function sendPlan(e, id) {
+  e.preventDefault();
+  const f = e.target, b = f.querySelector('button'), er = f.querySelector('.ferr'); b.disabled = true; er.innerHTML = '';
+  const { error } = await sb.from('restock_signups').insert({
+    plan_id: id, customer_name: f.sn.value.trim(), phone: f.sp.value.trim(),
+    frequency: f.sf.value.toLowerCase(), notes: f.sx.value.trim() || null
+  });
+  if (error) { er.innerHTML = `<p class="msg err">Could not subscribe: ${esc(error.message)}</p>`; b.disabled = false; return; }
+  f.outerHTML = '<p class="msg">Thank you. You are on the plan. We will contact you on your phone to confirm and send friendly reminders.</p>';
+}
+
 function soon(name) {
   $('#app').innerHTML = `<section class="wrap"><h1>${esc(name)}</h1><p class="msg">This page is coming soon.</p></section>`;
 }
@@ -375,7 +425,7 @@ function soon(name) {
 function route() {
   if (!cats.length && !prods.length && window.__loadErr) return;
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
-  const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), brand, cart: cartPg, checkout, signin,
+  const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), plans: () => plansPg(b), brand, cart: cartPg, checkout, signin,
     blog: () => b ? postPg(b) : blogPg(), hiring: hiringPg, hire: () => hirePg(b), sell: () => soon('Sell on PIC') };
   (m[a] || home)();
   window.scrollTo(0, 0);
