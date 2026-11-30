@@ -97,7 +97,7 @@ try {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira = n => '₦' + Number(n).toLocaleString('en-NG');
-let cats = [], prods = [], kits = [], machines = [], user = null, curP, curV = 0, qty = 1;
+let cats = [], prods = [], kits = [], machines = [], posts = [], user = null, curP, curV = 0, qty = 1;
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
 
@@ -117,15 +117,17 @@ const sec = (h, t) => t ? `<div class="sec"><h3>${h}</h3><p>${esc(t)}</p></div>`
 const nf = () => $('#app').innerHTML = '<section class="wrap"><h1>Page not found</h1><p><a href="#/shop">Go to the shop</a></p></section>';
 
 async function load() {
-  const [c, p, k, m] = await Promise.all([
+  const [c, p, k, m, po] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
     sb.from('products').select('id,name,slug,description,how_to_use,not_for,is_own_brand,product_variants(id,name,price,stock,is_active,sort_order),product_images(url,sort_order),product_categories(category_id)').eq('is_active', true).order('name'),
     sb.from('kits').select('*,kit_items(quantity,variant_id)').eq('is_active', true).order('sort_order'),
-    sb.from('rental_machines').select('*').eq('is_active', true).order('name')
+    sb.from('rental_machines').select('*').eq('is_active', true).order('name'),
+    sb.from('posts').select('*').eq('is_published', true).order('created_at', { ascending: false })
   ]);
   if (c.error || p.error) throw (c.error || p.error);
   kits = k.error ? [] : k.data;
   machines = m.error ? [] : m.data;
+  posts = po.error ? [] : po.data;
   cats = c.data;
   prods = p.data.map(x => ({
     ...x,
@@ -353,6 +355,19 @@ async function sendHire(e, id) {
   $('#app').innerHTML = '<section class="wrap"><h1>Request sent</h1><p class="msg">Thank you. We will contact you on your phone to confirm the hire.</p><br><a class="btn" href="#/hiring">See more machines</a></section>';
 }
 
+function blogPg() {
+  $('#app').innerHTML = `<section class="wrap"><h1>Cleaning guides</h1>
+  <p>Simple how-to guides from the PIC’S team.</p><br>
+  ${posts.length ? `<div class="grid">${posts.map(p => `<a class="card" href="#/blog/${esc(p.slug)}"><div class="pimg">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.title.charAt(0))}</div><div class="t"><b>${esc(p.title)}</b><span>${esc(p.summary || '')}</span></div></a>`).join('')}</div>` : '<p class="msg">Guides are coming soon.</p>'}</section>`;
+}
+function postPg(slug) {
+  const p = posts.find(x => x.slug === slug); if (!p) return nf();
+  const body = p.body.split(/\n{2,}/).map(t => t.startsWith('## ') ? `<h3 style="margin-top:22px">${esc(t.slice(3))}</h3>` : `<p style="white-space:pre-line">${esc(t)}</p>`).join('');
+  $('#app').innerHTML = `<section class="wrap" style="max-width:700px"><a class="back" href="#/blog">All guides</a><h1>${esc(p.title)}</h1>
+  <p><small>${new Date(p.created_at).toLocaleDateString()}</small></p>
+  ${p.image_url ? `<div class="pimg" style="margin:14px 0;aspect-ratio:16/9"><img src="${esc(p.image_url)}" alt=""></div>` : ''}${body}<br><a class="btn" href="#/shop">Shop cleaning products</a></section>`;
+}
+
 function soon(name) {
   $('#app').innerHTML = `<section class="wrap"><h1>${esc(name)}</h1><p class="msg">This page is coming soon.</p></section>`;
 }
@@ -361,7 +376,7 @@ function route() {
   if (!cats.length && !prods.length && window.__loadErr) return;
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
   const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), brand, cart: cartPg, checkout, signin,
-    blog: () => soon('Blog'), hiring: hiringPg, hire: () => hirePg(b), sell: () => soon('Sell on PIC') };
+    blog: () => b ? postPg(b) : blogPg(), hiring: hiringPg, hire: () => hirePg(b), sell: () => soon('Sell on PIC') };
   (m[a] || home)();
   window.scrollTo(0, 0);
 }
