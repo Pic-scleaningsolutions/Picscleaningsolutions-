@@ -54,7 +54,7 @@ async function start() {
   const { data: ok, error } = await sb.rpc('is_admin');
   $('#so').hidden = false;
   if (error || !ok) { $('#app').innerHTML = '<p class="msg err">This account is not an admin.</p>'; return; }
-  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('b')">Blog</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
+  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('r')">Plans</button><button class="btn alt" onclick="tab('b')">Blog</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
   tab('p');
 }
 function loginView() {
@@ -71,7 +71,75 @@ async function login(e) {
   start();
 }
 async function out() { await sb.auth.signOut(); say(''); loginView(); }
-function tab(t) { say(''); editPost = null; t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : t === 'b' ? blogView() : ordersView(); }
+function tab(t) { say(''); editPost = null; t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : t === 'r' ? plansView() : t === 'b' ? blogView() : ordersView(); }
+
+const TYPES = ['Household', 'Cleaning Agency', 'Hotel', 'Hospital', 'Office', 'School', 'Restaurant', 'Other'];
+async function plansView() {
+  const [pv, pl, su] = await Promise.all([
+    sb.from('product_variants').select('id,name,products(name)').order('name'),
+    sb.from('restock_plans').select('*,restock_plan_items(quantity,variant_id)').order('sort_order'),
+    sb.from('restock_signups').select('*,restock_plans(name,customer_type)').order('created_at', { ascending: false }).limit(100)
+  ]);
+  if (pv.error || pl.error || su.error) return say((pv.error || pl.error || su.error).message, 1);
+  const names = {};
+  vopts = pv.data.map(v => {
+    const n = (v.products ? v.products.name : '') + ' – ' + v.name; names[v.id] = n;
+    return `<option value="${v.id}">${esc(n)}</option>`;
+  }).join('');
+  const sts = ['new', 'active', 'paused', 'cancelled'];
+  $('#v').innerHTML = `<h2>Create a restock plan</h2><form class="box" onsubmit="addPlan(event)">
+    <label>Customer type<select id="rt">${TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
+    <label>Plan name<input id="rn" placeholder="e.g. Household Monthly Plan" required></label>
+    <label>Monthly price (₦)<input id="rp" type="number" min="0" step="any" required></label>
+    <label>Description<textarea id="rd" rows="2"></textarea></label>
+    <label>Position (1 = first)<input id="ro" type="number" min="0" value="1"></label>
+    <b>Products included each month</b><div id="ris"></div>
+    <button type="button" class="btn alt sm" onclick="addPlanRow()">+ Add another product</button>
+    <button class="btn" type="submit">Save plan</button></form>
+  <h2>Your plans</h2>${pl.data.map(x => `<div class="box"><div class="row"><div><b>${esc(x.name)}</b> · ${naira(x.price)} / month<br><small>${esc(x.customer_type)} · ${x.is_active ? 'Visible' : 'Hidden'}</small></div>
+    <div><button class="btn alt sm" onclick="planPrice('${x.id}',${x.price})">Price</button> <button class="btn alt sm" onclick="togglePlan('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div></div>
+    <ul>${x.restock_plan_items.map(i => `<li>${esc(names[i.variant_id] || 'Unknown')} × ${i.quantity}</li>`).join('')}</ul></div>`).join('') || '<p>No plans yet.</p>'}
+  <h2>Subscribers</h2>${su.data.map(s => `<div class="box"><div class="row"><b>${esc(s.customer_name)} · ${esc(s.phone)}</b>
+    <select style="width:auto" onchange="signupStatus('${s.id}',this.value)">${sts.map(t => `<option ${t === s.status ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${esc(s.restock_plans ? s.restock_plans.name : 'Plan')} · ${esc(s.frequency)}<br><small>${new Date(s.created_at).toLocaleString()}${s.notes ? ' · ' + esc(s.notes) : ''}</small></div>`).join('') || '<p>No subscribers yet.</p>'}`;
+  addPlanRow();
+}
+function addPlanRow() {
+  const d = document.createElement('div'); d.className = 'vr'; d.style.gridTemplateColumns = '3fr 1fr';
+  d.innerHTML = `<select class="ks">${vopts}</select><input class="kq" type="number" min="1" value="1">`;
+  $('#ris').appendChild(d);
+}
+async function addPlan(e) {
+  e.preventDefault();
+  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+  try {
+    const items = [...document.querySelectorAll('#ris .vr')].map(r => ({ variant_id: r.querySelector('.ks').value, quantity: Number(r.querySelector('.kq').value) || 1 })).filter(i => i.variant_id);
+    if (!items.length) throw new Error('Add at least one product.');
+    const r = await sb.from('restock_plans').insert({
+      customer_type: $('#rt').value, name: $('#rn').value.trim(), price: Number($('#rp').value),
+      description: $('#rd').value.trim() || null, sort_order: Number($('#ro').value || 0)
+    }).select('id').single();
+    if (r.error) throw r.error;
+    const x = await sb.from('restock_plan_items').insert(items.map(i => ({ ...i, plan_id: r.data.id })));
+    if (x.error) throw x.error;
+    await plansView(); say('Plan saved.');
+  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+}
+async function togglePlan(id, cur) {
+  const { error } = await sb.from('restock_plans').update({ is_active: !cur }).eq('id', id);
+  if (error) return say(error.message, 1);
+  plansView();
+}
+async function planPrice(id, pr) {
+  const p = prompt('Monthly price (₦)', pr); if (p === null) return;
+  const { error } = await sb.from('restock_plans').update({ price: Number(p) }).eq('id', id);
+  if (error) return say(error.message, 1);
+  plansView();
+}
+async function signupStatus(id, s) {
+  const { error } = await sb.from('restock_signups').update({ status: s }).eq('id', id);
+  say(error ? error.message : 'Status updated.', !!error);
+}
 
 let editPost = null;
 async function blogView() {
