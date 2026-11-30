@@ -15,7 +15,7 @@ header button{background:none;border:1px solid #ffffff55;color:#fff;border-radiu
 h2{margin:22px 0 10px}
 .btn{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:600 16px system-ui;cursor:pointer}
 .btn[disabled]{opacity:.5}.btn.sm{padding:6px 12px;font-size:14px}.btn.alt{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
-.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 form{display:grid;gap:10px}
 label{display:grid;gap:3px;font-weight:600;font-size:14px}
 input,textarea,select{font:16px system-ui;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
@@ -54,7 +54,7 @@ async function start() {
   const { data: ok, error } = await sb.rpc('is_admin');
   $('#so').hidden = false;
   if (error || !ok) { $('#app').innerHTML = '<p class="msg err">This account is not an admin.</p>'; return; }
-  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
+  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('b')">Blog</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
   tab('p');
 }
 function loginView() {
@@ -71,7 +71,56 @@ async function login(e) {
   start();
 }
 async function out() { await sb.auth.signOut(); say(''); loginView(); }
-function tab(t) { say(''); t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : ordersView(); }
+function tab(t) { say(''); editPost = null; t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : t === 'b' ? blogView() : ordersView(); }
+
+let editPost = null;
+async function blogView() {
+  const { data, error } = await sb.from('posts').select('*').order('created_at', { ascending: false });
+  if (error) return say(error.message, 1);
+  const e = editPost ? data.find(x => x.id === editPost) : null;
+  $('#v').innerHTML = `<h2>${e ? 'Edit post' : 'Write a post'}</h2><form class="box" onsubmit="savePost(event)">
+    <label>Title<input id="bt" required value="${esc(e ? e.title : '')}"></label>
+    <label>Short summary<input id="bs" value="${esc(e ? e.summary : '')}"></label>
+    <label>Article<textarea id="bb" rows="12" required>${esc(e ? e.body : '')}</textarea></label>
+    <small>Tip: leave a blank line between paragraphs. Start a line with ## to make a heading.</small>
+    <label>Photo ${e && e.image_url ? '(leave empty to keep the current one)' : ''}<input id="bf" type="file" accept="image/*"></label>
+    <div class="row" style="justify-content:flex-start"><button class="btn" type="submit">${e ? 'Save changes' : 'Publish'}</button>${e ? '<button type="button" class="btn alt" onclick="cancelPost()">Cancel</button>' : ''}</div></form>
+  <h2>Posts</h2>${data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.image_url ? `<img class="th" src="${esc(x.image_url)}" alt="">` : ''}<div><b>${esc(x.title)}</b><br><small>${x.is_published ? 'Published' : 'Hidden'} · ${new Date(x.created_at).toLocaleDateString()}</small></div></div>
+    <div><button class="btn alt sm" onclick="startEdit('${x.id}')">Edit</button> <button class="btn alt sm" onclick="togglePost('${x.id}',${x.is_published})">${x.is_published ? 'Hide' : 'Show'}</button></div></div></div>`).join('') || '<p>No posts yet.</p>'}`;
+}
+function startEdit(id) { editPost = id; blogView(); window.scrollTo(0, 0); }
+function cancelPost() { editPost = null; blogView(); }
+async function savePost(ev) {
+  ev.preventDefault();
+  const btn = ev.target.querySelector('button[type=submit]'); btn.disabled = true; say('Saving…');
+  try {
+    const title = $('#bt').value.trim();
+    const fields = { title, summary: $('#bs').value.trim() || null, body: $('#bb').value.trim() };
+    let id = editPost;
+    if (id) {
+      const u = await sb.from('posts').update(fields).eq('id', id); if (u.error) throw u.error;
+    } else {
+      const ins = s => sb.from('posts').insert({ ...fields, slug: s }).select('id').single();
+      let sl = slug(title) || 'post', r = await ins(sl);
+      if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+      if (r.error) throw r.error;
+      id = r.data.id;
+    }
+    const file = $('#bf').files[0];
+    if (file) {
+      const path = 'blog/' + id + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const up = await sb.storage.from('product-images').upload(path, file); if (up.error) throw up.error;
+      const url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      const u = await sb.from('posts').update({ image_url: url }).eq('id', id); if (u.error) throw u.error;
+    }
+    editPost = null; await blogView(); say('Saved.');
+  } catch (er) { say(er.message || String(er), 1); btn.disabled = false; }
+}
+async function togglePost(id, cur) {
+  const { error } = await sb.from('posts').update({ is_published: !cur }).eq('id', id);
+  if (error) return say(error.message, 1);
+  blogView();
+}
 
 async function hireView() {
   const [m, r] = await Promise.all([
