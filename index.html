@@ -40,6 +40,32 @@ h2{font-size:28px;margin-bottom:16px}
 .card .t{padding:10px 12px 14px}.card b{display:block;font-weight:600}.card span{color:var(--muted);font-size:14px}
 .brandband{margin-top:34px;background:var(--ink);color:#fff;border-radius:18px;padding:28px 24px}
 .brandband h2{color:var(--sponge)}.brandband .btn{background:var(--sponge);color:var(--ink)}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--ink)}
+.slides::-webkit-scrollbar{display:none}
+.slide{position:relative;flex:0 0 100%;scroll-snap-align:start;min-height:380px;display:flex;align-items:flex-end;color:#fff;overflow:hidden}
+.slide .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slide::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#000b,#0000 65%)}
+.sl-in{position:relative;z-index:1;width:100%;max-width:1040px;margin:0 auto;padding:24px 18px 36px}
+.sl-in h1{font-size:clamp(30px,7vw,54px);max-width:12em}
+.sl-in p{font-size:18px;max-width:30em;margin:10px 0 18px}
+.btn.go{background:var(--sponge);color:var(--ink)}
+.hsec>h2{margin-top:34px}
+.hsec>h2:first-child{margin-top:0}
+.feats .feat{flex:0 0 min(88%,420px);scroll-snap-align:start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.feat h3{font-size:22px;margin-bottom:6px}
+.ba{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:12px 0}
+.ba figure{margin:0;position:relative;border-radius:12px;overflow:hidden;aspect-ratio:1}
+.ba img{width:100%;height:100%;object-fit:cover}
+.ba figcaption{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;font-size:13px;padding:2px 10px;border-radius:999px}
+.tile{position:relative;overflow:hidden}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile.hasimg{min-height:130px}
+.tile.hasimg::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#000a,#0000 70%)}
+.tile span{position:relative;z-index:1}
+.tile.hasimg span{color:#fff}
+.card{box-shadow:0 1px 2px #12343b14;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 20px #12343b1f}
+.pimg{background:linear-gradient(135deg,#e3f1ee,#cfe9a5)}
 .planbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
 .planbox ul{margin:8px 0 14px;padding-left:20px}
 summary.btn{list-style:none}summary.btn::-webkit-details-marker{display:none}
@@ -74,7 +100,7 @@ footer{border-top:1px solid var(--line);padding:22px 18px;text-align:center;colo
 <header><div class="bar">
   <a class="logo" href="#/">Home</a>
   <nav aria-label="Main">
-    <a href="#/shop">Shop</a><a href="#/kits">Kits</a><a href="#/plans">Plans</a><a href="#/brand">PIC’S</a><a href="#/blog">Blog</a>
+    <a href="#/shop">Shop</a><a href="#/brand">PIC’S</a><a href="#/blog">Blog</a>
     <a href="#/hiring">Hiring</a><a href="#/sell">Sell on PIC</a><a href="#/signin" id="nav-auth">Sign in</a>
   </nav>
   <a class="cartb" href="#/cart">Cart (<span id="cc">0</span>)</a>
@@ -100,7 +126,7 @@ try {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira = n => '₦' + Number(n).toLocaleString('en-NG');
-let cats = [], prods = [], kits = [], machines = [], posts = [], plans = [], user = null, curP, curV = 0, qty = 1;
+let cats = [], prods = [], kits = [], machines = [], posts = [], plans = [], banners = [], user = null, curP, curV = 0, qty = 1;
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
 
@@ -120,19 +146,21 @@ const sec = (h, t) => t ? `<div class="sec"><h3>${h}</h3><p>${esc(t)}</p></div>`
 const nf = () => $('#app').innerHTML = '<section class="wrap"><h1>Page not found</h1><p><a href="#/shop">Go to the shop</a></p></section>';
 
 async function load() {
-  const [c, p, k, m, po, rp] = await Promise.all([
+  const [c, p, k, m, po, rp, bn] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
     sb.from('products').select('id,name,slug,description,how_to_use,not_for,is_own_brand,product_variants(id,name,price,stock,is_active,sort_order),product_images(url,sort_order),product_categories(category_id)').eq('is_active', true).order('name'),
     sb.from('kits').select('*,kit_items(quantity,variant_id)').eq('is_active', true).order('sort_order'),
     sb.from('rental_machines').select('*').eq('is_active', true).order('name'),
     sb.from('posts').select('*').eq('is_published', true).order('created_at', { ascending: false }),
-    sb.from('restock_plans').select('*,restock_plan_items(quantity,variant_id)').eq('is_active', true).order('sort_order')
+    sb.from('restock_plans').select('*,restock_plan_items(quantity,variant_id)').eq('is_active', true).order('sort_order'),
+    sb.from('banners').select('*').eq('is_active', true).order('sort_order')
   ]);
   if (c.error || p.error) throw (c.error || p.error);
   kits = k.error ? [] : k.data;
   machines = m.error ? [] : m.data;
   posts = po.error ? [] : po.data;
   plans = rp.error ? [] : rp.data;
+  banners = bn.error ? [] : bn.data;
   cats = c.data;
   prods = p.data.map(x => ({
     ...x,
@@ -142,20 +170,31 @@ async function load() {
   }));
 }
 
+let heroTimer;
+const safe = u => /^(#|https?:)/.test(u || '') ? u : '#/shop';
+const bgImg = u => u ? `<img class="bg" src="${esc(u)}" alt="">` : '';
 function home() {
   const top = cats.filter(c => !c.parent_id);
-  $('#app').innerHTML = `
-  <div class="hero"><div class="in">
-    <h1>Your No. 1 cleaning store</h1>
-    <p>Tools, machines and cleaning products for homes, offices and businesses.</p>
-    <a class="btn" href="#/shop">Shop now</a><a class="btn alt" href="#/brand">See PIC’S products</a>
-  </div></div>
-  <section class="wrap"><h2>Shop by category</h2>
-    <div class="tiles">${top.map(c => `<a class="tile" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>
-    ${kits.length ? `<h2 style="margin-top:34px">Cleaning kits</h2><p>Don’t know where to start? We got you.</p><div class="swipe">${kits.map(kitCard).join('')}</div><p><a href="#/kits">See all kits</a></p>` : ''}
-    ${plans.length ? `<h2 style="margin-top:34px">Choose your monthly restock plan</h2><p>Never run out of cleaning supplies. Pick the plan that fits you.</p><a class="btn" href="#/plans">View plans</a>` : ''}
+  const heroes = banners.filter(b => b.placement === 'hero');
+  const feats = banners.filter(b => b.placement === 'feature');
+  const hero = heroes.length
+    ? `<div class="slides" id="hs">${heroes.map(b => `<div class="slide">${bgImg(b.image_url)}<div class="sl-in"><h1>${esc(b.headline)}</h1>${b.subtext ? `<p>${esc(b.subtext)}</p>` : ''}<a class="btn go" href="${esc(safe(b.link))}">${esc(b.button_text || 'Shop now')}</a></div></div>`).join('')}</div>`
+    : `<div class="hero"><div class="in"><h1>Your No. 1 cleaning store</h1><p>Tools, machines and cleaning products for homes, offices and businesses.</p><a class="btn" href="#/shop">Shop now</a><a class="btn alt" href="#/brand">Explore our products</a></div></div>`;
+  const planRow = plans.length ? `<h2>Choose your monthly restock plan</h2><p>Let’s get to know your cleaning needs. Pick the plan that fits you.</p><div class="swipe">${plans.map(p => `<a class="card" href="#/plans/${tslug(p.customer_type)}"><div class="pimg">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.customer_type.charAt(0))}</div><div class="t"><b>${esc(p.name)}</b><span>${naira(p.price)} / month</span></div></a>`).join('')}</div><p><a href="#/plans">See all plans</a></p>` : '';
+  const kitRow = kits.length ? `<h2>PIC’S cleaning kits</h2><p>Don’t know where to start? We got you.</p><div class="swipe">${kits.map(kitCard).join('')}</div><p><a href="#/kits">See all kits</a></p>` : '';
+  const featRow = feats.length ? `<div class="swipe feats" style="margin-top:34px">${feats.map(b => `<div class="feat"><h3>${esc(b.headline)}</h3>${b.subtext ? `<p>${esc(b.subtext)}</p>` : ''}${b.image_url ? `<div class="ba"><figure><img src="${esc(b.image_url)}" alt="">${b.image2_url ? '<figcaption>Before</figcaption>' : ''}</figure>${b.image2_url ? `<figure><img src="${esc(b.image2_url)}" alt=""><figcaption>After</figcaption></figure>` : ''}</div>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Explore')}</a></div>`).join('')}</div>` : '';
+  $('#app').innerHTML = `${hero}<section class="wrap hsec">${planRow}${kitRow}${featRow}
+    <h2>Shop by category</h2>
+    <div class="tiles">${top.map(c => `<a class="tile ${c.image_url ? 'hasimg' : ''}" href="#/shop/${esc(c.slug)}">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : ''}<span>${esc(c.name)}</span></a>`).join('')}</div>
     <div class="brandband"><h2>Made by PIC’S</h2><p>Our own cleaning products, with clear instructions for every job.</p><a class="btn" href="#/brand">Explore our products</a></div>
   </section>`;
+  const hs = $('#hs');
+  if (hs && hs.children.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    heroTimer = setInterval(() => {
+      const w = hs.clientWidth, end = hs.scrollLeft + w >= hs.scrollWidth - 5;
+      hs.scrollTo({ left: end ? 0 : hs.scrollLeft + w, behavior: 'smooth' });
+    }, 5000);
+  }
 }
 
 function shop(slug) {
@@ -214,7 +253,7 @@ const kitItems = k => k.kit_items.map(ki => {
   return { v, p: prods.find(x => x.v.includes(v)), q: ki.quantity };
 }).filter(Boolean);
 const kitWorth = k => kitItems(k).reduce((a, i) => a + Number(i.v.price) * i.q, 0);
-const kitCard = k => `<a class="card" href="#/kit/${esc(k.slug)}"><div class="pimg">${esc(k.name.charAt(0))}</div><div class="t"><b>${esc(k.name)}</b><span>${naira(k.price)}</span></div></a>`;
+const kitCard = k => `<a class="card" href="#/kit/${esc(k.slug)}"><div class="pimg">${k.image_url ? `<img src="${esc(k.image_url)}" alt="">` : esc(k.name.charAt(0))}</div><div class="t"><b>${esc(k.name)}</b><span>${naira(k.price)}</span></div></a>`;
 
 function kitsPg() {
   $('#app').innerHTML = `<section class="wrap"><h1>Cleaning starter kits</h1>
@@ -225,6 +264,7 @@ function kitPg(slug) {
   const k = kits.find(x => x.slug === slug); if (!k) return nf();
   const it = kitItems(k), worth = kitWorth(k);
   $('#app').innerHTML = `<section class="wrap"><a class="back" href="#/kits">All kits</a><h1>${esc(k.name)}</h1>
+  ${k.image_url ? `<div class="pimg" style="aspect-ratio:16/9;margin:12px 0"><img src="${esc(k.image_url)}" alt=""></div>` : ''}
   ${k.tagline ? `<p>${esc(k.tagline)}</p>` : ''}${k.description ? `<p>${esc(k.description)}</p>` : ''}
   <h2 style="margin-top:20px">What’s inside</h2>
   ${it.map(i => `<div class="line"><div><b>${esc(i.p.name)}${i.p.v.length > 1 ? ' – ' + esc(i.v.name) : ''}</b> × ${i.q}<br><small>${esc(i.p.description || '')}</small></div><span>${naira(Number(i.v.price) * i.q)}</span></div>`).join('')}
@@ -290,9 +330,41 @@ async function place(e) {
     const r = await sb.from('order_items').insert(items);
     if (r.error) throw r.error;
     cart = []; saveCart();
-    $('#app').innerHTML = `<section class="wrap"><h1>Order received</h1><p class="msg">Thank you. Your order is saved. Online payment is coming soon, so we will contact you on your phone to complete it.</p><br><a class="btn" href="#/shop">Keep shopping</a></section>`;
+    await startPay(o.id);
+    return;
   } catch (er) {
     $('#err').innerHTML = `<p class="msg err">Could not place the order: ${esc(er.message)}</p>`; b.disabled = false;
+  }
+}
+
+async function callPay(body) {
+  const r = await sb.functions.invoke('paystack', { body });
+  if (r.error) {
+    let m = r.error.message;
+    try { const j = await r.error.context.json(); if (j.error) m = j.error; } catch (_) {}
+    throw new Error(m);
+  }
+  if (r.data && r.data.error) throw new Error(r.data.error);
+  return r.data;
+}
+async function startPay(id) {
+  $('#app').innerHTML = '<section class="wrap"><h1>Taking you to payment…</h1></section>';
+  try {
+    const d = await callPay({ action: 'init', order_id: id, callback_url: location.origin + location.pathname });
+    window.location.href = d.authorization_url;
+  } catch (er) {
+    $('#app').innerHTML = `<section class="wrap"><h1>Order saved</h1><p class="msg err">We could not open the payment page: ${esc(er.message)}</p><br><button class="btn" onclick="startPay('${id}')">Try payment again</button></section>`;
+  }
+}
+async function payResult(ref) {
+  $('#app').innerHTML = '<section class="wrap"><h1>Confirming your payment…</h1></section>';
+  try {
+    const d = await callPay({ action: 'verify', reference: ref });
+    $('#app').innerHTML = d.paid
+      ? '<section class="wrap"><h1>Payment received</h1><p class="msg">Thank you! Your order is paid and we are getting it ready.</p><br><a class="btn" href="#/shop">Keep shopping</a></section>'
+      : `<section class="wrap"><h1>Payment not confirmed</h1><p class="msg err">${esc(d.message || 'We could not confirm the payment.')}</p><br><a class="btn" href="#/shop">Back to shop</a></section>`;
+  } catch (er) {
+    $('#app').innerHTML = `<section class="wrap"><h1>Payment not confirmed</h1><p class="msg err">${esc(er.message)}</p><p>If money left your account, contact us and we will sort it out.</p><br><a class="btn" href="#/shop">Back to shop</a></section>`;
   }
 }
 
@@ -382,7 +454,7 @@ const planCard = p => {
     const pr = prods.find(x => x.v.includes(v));
     return `<li>${esc(pr.name)}${pr.v.length > 1 ? ' – ' + esc(v.name) : ''} × ${i.quantity}</li>`;
   }).join('');
-  return `<div class="planbox"><h2 style="margin-bottom:4px">${esc(p.name)}</h2>
+  return `<div class="planbox">${p.image_url ? `<div class="pimg" style="aspect-ratio:16/9;margin-bottom:12px"><img src="${esc(p.image_url)}" alt=""></div>` : ''}<h2 style="margin-bottom:4px">${esc(p.name)}</h2>
   <p class="price" style="margin:0 0 8px">${naira(p.price)} <small>/ month</small></p>
   ${p.description ? `<p>${esc(p.description)}</p>` : ''}
   ${items ? `<b>What’s included</b><ul>${items}</ul>` : ''}
@@ -423,6 +495,7 @@ function soon(name) {
 }
 
 function route() {
+  clearInterval(heroTimer);
   if (!cats.length && !prods.length && window.__loadErr) return;
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
   const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), plans: () => plansPg(b), brand, cart: cartPg, checkout, signin,
@@ -444,7 +517,9 @@ function setUser(u) { user = u; $('#nav-auth').textContent = u ? 'Account' : 'Si
     return;
   }
   window.addEventListener('hashchange', route);
-  route();
+  const qs = new URLSearchParams(location.search), ref = qs.get('reference') || qs.get('trxref');
+  if (ref) { history.replaceState(null, '', location.pathname + '#/paid'); payResult(ref); }
+  else route();
 })();
 </script>
 </body>
