@@ -54,7 +54,7 @@ async function start() {
   const { data: ok, error } = await sb.rpc('is_admin');
   $('#so').hidden = false;
   if (error || !ok) { $('#app').innerHTML = '<p class="msg err">This account is not an admin.</p>'; return; }
-  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('r')">Plans</button><button class="btn alt" onclick="tab('b')">Blog</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
+  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('r')">Plans</button><button class="btn alt" onclick="tab('b')">Blog</button><button class="btn alt" onclick="tab('n')">Banners</button><button class="btn alt" onclick="tab('i')">Photos</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
   tab('p');
 }
 function loginView() {
@@ -71,7 +71,7 @@ async function login(e) {
   start();
 }
 async function out() { await sb.auth.signOut(); say(''); loginView(); }
-function tab(t) { say(''); editPost = null; t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : t === 'r' ? plansView() : t === 'b' ? blogView() : ordersView(); }
+function tab(t) { say(''); editPost = null; t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : t === 'r' ? plansView() : t === 'b' ? blogView() : t === 'n' ? bannersView() : t === 'i' ? picsView() : ordersView(); }
 
 const TYPES = ['Household', 'Cleaning Agency', 'Hotel', 'Hospital', 'Office', 'School', 'Restaurant', 'Other'];
 async function plansView() {
@@ -389,6 +389,78 @@ async function editV(id, pr, st) {
   const { error } = await sb.from('product_variants').update({ price: Number(p), stock: Number(s) }).eq('id', id);
   if (error) return say(error.message, 1);
   productsView();
+}
+
+async function uploadImg(file, folder) {
+  const path = folder + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const up = await sb.storage.from('product-images').upload(path, file);
+  if (up.error) throw up.error;
+  return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+}
+
+async function bannersView() {
+  const { data, error } = await sb.from('banners').select('*').order('placement').order('sort_order');
+  if (error) return say(error.message, 1);
+  $('#v').innerHTML = `<h2>Add a home page slide</h2><form class="box" onsubmit="addBanner(event)">
+    <label>Where does it go?<select id="bp"><option value="hero">Top slider (big picture)</option><option value="feature">Feature slide (like Green Sponge or Vacuum Cleaner)</option></select></label>
+    <label>Headline<input id="bh" placeholder="e.g. Tired of scrubbing too hard?" required></label>
+    <label>Text under it<textarea id="bx" rows="2" placeholder="e.g. Meet the simple solution for everyday cleaning."></textarea></label>
+    <label>Button text<input id="bb" placeholder="e.g. Explore products"></label>
+    <label>Button goes to<select id="bl"><option value="#/shop">Shop</option><option value="#/brand">PIC’S products</option><option value="#/kits">Kits</option><option value="#/plans">Restock plans</option><option value="#/hiring">Machine hiring</option><option value="#/blog">Blog</option></select></label>
+    <label>Position (1 = first)<input id="bo" type="number" min="0" value="1"></label>
+    <label>Picture<input id="bi" type="file" accept="image/*"></label>
+    <label>Second picture (optional). For a feature slide, the first picture shows as Before and this one as After.<input id="bi2" type="file" accept="image/*"></label>
+    <button class="btn" type="submit">Save slide</button></form>
+  <h2>Your slides</h2>${data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.image_url ? `<img class="th" src="${esc(x.image_url)}" alt="">` : ''}<div><b>${esc(x.headline)}</b><br><small>${x.placement === 'hero' ? 'Top slider' : 'Feature slide'} · ${x.is_active ? 'Visible' : 'Hidden'}</small></div></div>
+    <div><button class="btn alt sm" onclick="toggleBanner('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button> <button class="btn alt sm" onclick="delBanner('${x.id}')">Delete</button></div></div></div>`).join('') || '<p>No slides yet. The home page shows the plain green header until you add one.</p>'}`;
+}
+async function addBanner(e) {
+  e.preventDefault();
+  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+  try {
+    const f1 = $('#bi').files[0], f2 = $('#bi2').files[0];
+    const row = {
+      placement: $('#bp').value, headline: $('#bh').value.trim(), subtext: $('#bx').value.trim() || null,
+      button_text: $('#bb').value.trim() || null, link: $('#bl').value, sort_order: Number($('#bo').value || 0)
+    };
+    if (f1) row.image_url = await uploadImg(f1, 'banners');
+    if (f2) row.image2_url = await uploadImg(f2, 'banners');
+    const r = await sb.from('banners').insert(row);
+    if (r.error) throw r.error;
+    await bannersView(); say('Slide saved.');
+  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+}
+async function toggleBanner(id, cur) {
+  const { error } = await sb.from('banners').update({ is_active: !cur }).eq('id', id);
+  if (error) return say(error.message, 1);
+  bannersView();
+}
+async function delBanner(id) {
+  if (!confirm('Delete this slide?')) return;
+  const { error } = await sb.from('banners').delete().eq('id', id);
+  if (error) return say(error.message, 1);
+  bannersView();
+}
+
+async function picsView() {
+  const [c, k, p] = await Promise.all([
+    sb.from('categories').select('id,name,image_url').order('sort_order'),
+    sb.from('kits').select('id,name,image_url').order('sort_order'),
+    sb.from('restock_plans').select('id,name,image_url').order('sort_order')
+  ]);
+  if (c.error) return say(c.error.message, 1);
+  const grp = (title, tbl, rows) => `<h2>${title}</h2>` + ((rows || []).map(r => `<div class="box row"><div style="display:flex;align-items:center">${r.image_url ? `<img class="th" src="${esc(r.image_url)}" alt="">` : ''}<b>${esc(r.name)}</b></div>
+    <label class="btn alt sm" style="display:inline-block">${r.image_url ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" hidden onchange="setPic('${tbl}','${r.id}',this)"></label></div>`).join('') || '<p>None yet.</p>');
+  $('#v').innerHTML = grp('Category photos', 'categories', c.data) + grp('Kit photos', 'kits', k.data) + grp('Plan photos', 'restock_plans', p.data);
+}
+async function setPic(tbl, id, inp) {
+  const f = inp.files[0]; if (!f) return; say('Uploading…');
+  try {
+    const url = await uploadImg(f, 'pics/' + tbl + '/' + id);
+    const u = await sb.from(tbl).update({ image_url: url }).eq('id', id);
+    if (u.error) throw u.error;
+    await picsView(); say('Photo saved.');
+  } catch (er) { say(er.message || String(er), 1); }
 }
 
 async function ordersView() {
