@@ -337,8 +337,9 @@ async function place(e) {
   }
 }
 
+const PAY_FN = 'bright-responder'; // the function's name in its Supabase URL
 async function callPay(body) {
-  const r = await sb.functions.invoke('paystack', { body });
+  const r = await sb.functions.invoke(PAY_FN, { body });
   if (r.error) {
     let m = r.error.message;
     try { const j = await r.error.context.json(); if (j.error) m = j.error; } catch (_) {}
