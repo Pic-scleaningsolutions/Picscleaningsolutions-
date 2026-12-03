@@ -48,27 +48,6 @@ summary.btn{list-style:none}summary.btn::-webkit-details-marker{display:none}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .filters{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 14px;padding:0 20px;scrollbar-width:none}
 .filters::-webkit-scrollbar{display:none}
-/* hero */
-.hero2{max-width:1120px;margin:0 auto}
-.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-.slides::-webkit-scrollbar{display:none}
-.slide{flex:0 0 100%;scroll-snap-align:start;display:grid}
-.slide .sm{aspect-ratio:5/4;background:var(--soft);overflow:hidden}
-.slide .sm:empty{background:linear-gradient(135deg,#e6eee3,var(--soft))}
-.slide .sm img{width:100%;height:100%;object-fit:cover}
-.slide .st{padding:26px 20px 6px}
-.slide h1{margin-bottom:14px}
-.dots{display:flex;gap:8px;justify-content:center;padding:16px 0 0}
-.dots i{width:7px;height:7px;border-radius:4px;background:#cfd4d6;transition:width .25s,background .25s}
-.dots i.on{width:22px;background:var(--ink)}
-@media(min-width:860px){
-  .hero2{padding:28px 20px 0}
-  .slide{grid-template-columns:1fr 1.15fr;align-items:center;gap:44px}
-  .slide .st{order:-1;padding:0 0 0 8px}
-  .slide .sm{aspect-ratio:4/3;border-radius:14px}
-}
-.trust{display:flex;gap:34px;overflow-x:auto;margin:28px auto 0;max-width:1120px;padding:18px 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);scrollbar-width:none}
-.trust div{flex:0 0 auto}.trust b{display:block;font-weight:500;font-size:14px}.trust span{color:var(--muted);font-size:13px}
 /* sections */
 .blk{margin-top:60px}
 .sh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 0 18px}
@@ -139,6 +118,65 @@ footer{margin-top:80px;background:var(--soft);padding:48px 20px 28px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+/* ---- bold + colour layer ---- */
+:root{--deep:#0f3b3f;--deep2:#0b2a2e;--mint:#e6f2ea;--lime-d:#5f9420}
+header{background:#0f3b3fee;border-bottom:1px solid #ffffff1a}
+.logo{color:#fff}.ib{color:#fff}.ib:hover{background:#ffffff1a}
+.badge{background:var(--lime);color:var(--deep2)}
+.dnav a{color:#e6f2ee}.dnav a:hover{border-color:var(--lime)}
+.menu{background:var(--deep)}.menu a{color:#fff;border-color:#ffffff22}
+.btn{background:var(--deep);border-color:var(--deep)}.btn:hover{background:var(--deep2)}
+.btn.alt{color:var(--deep);border-color:var(--deep);background:transparent}
+.chip.on{background:var(--deep);border-color:var(--deep)}
+.more{color:var(--lime-d);font-weight:500}
+/* hero + slides */
+.hero2{background:linear-gradient(135deg,var(--deep),#176069);color:#fff}
+.hin{max-width:1120px;margin:0 auto;touch-action:pan-y}
+.slides{display:grid}
+.slides>*{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s}
+.slides>.on{opacity:1;visibility:visible;transition:opacity .9s ease,visibility 0s}
+.slide{display:grid;align-content:start}
+.slide .sm{aspect-ratio:5/4;overflow:hidden;background:#1a5a62}
+.slide .sm img{width:100%;height:100%;object-fit:cover;transform:scale(1.07);transition:transform 7s ease-out}
+.slide.on .sm img{transform:scale(1)}
+.slide .st{padding:26px 20px 6px;transform:translateY(14px);transition:transform .9s ease}
+.slide.on .st{transform:none}
+.slide h1{color:#fff;margin-bottom:14px}
+.slide .lead{color:#c5dcd6}
+.slide .eyebrow,.dark .eyebrow{color:#a9d46a}
+.hero2 .btn,.dark .btn{background:var(--lime);border-color:var(--lime);color:var(--deep2)}
+.hero2 .btn:hover,.dark .btn:hover{background:#9ad243}
+.dots{display:flex;gap:8px;justify-content:center;padding:18px 0 24px}
+.dots button{width:8px;height:8px;border-radius:4px;border:0;padding:0;background:#ffffff55;cursor:pointer;transition:width .35s,background .35s}
+.dots button.on{width:28px;background:var(--lime)}
+@media(min-width:860px){
+  .hin{padding:44px 20px 6px}
+  .slide{grid-template-columns:1fr 1.15fr;align-items:center;gap:48px}
+  .slide .st{order:-1;padding:0 0 0 8px}
+  .slide .sm{aspect-ratio:4/3;border-radius:16px}
+  .dots{justify-content:flex-start;padding:22px 8px 30px}
+}
+.trust{display:flex;gap:34px;overflow-x:auto;margin:0;max-width:none;padding:16px 20px;background:var(--lime);border:0;scrollbar-width:none}
+@media(min-width:760px){.trust{justify-content:center}}
+.trust div{flex:0 0 auto}.trust b{display:block;font-weight:600;font-size:14px;color:var(--deep2)}.trust span{color:#244a1c;font-size:13px}
+.hin img,.sl img{-webkit-user-drag:none;user-select:none;pointer-events:none}
+/* colour bands */
+.band .wrap{padding-top:54px;padding-bottom:54px}
+.mint{background:var(--mint)}.mint .pimg{background:#fff}
+.dark{background:var(--deep);color:#fff}.dark h2{color:#fff}.dark .lead{color:#b8d2cc}
+.sl{touch-action:pan-y}
+.fslide{display:grid;gap:26px;align-items:center}
+@media(min-width:860px){.fslide{grid-template-columns:1fr 1fr;gap:56px}}
+.fslide .ba{margin:0}
+.dark .ba figcaption{background:#fffe;color:var(--deep2)}
+.dark .dots{padding:24px 0 0}
+.panel{background:linear-gradient(135deg,#86c232,#5f9420);color:var(--deep2)}
+.panel p{color:#1d3b1d}.panel .eyebrow{color:var(--deep2)}.panel .eyebrow::before{background:var(--deep2)}
+.panel .btn{background:var(--deep2);border-color:var(--deep2);color:#fff}
+/* footer */
+footer{background:var(--deep2);color:#fff}
+.fin .logo{color:#fff}.fin b{color:#fff}.fin a{color:#a9c5bf}.fin a:hover{color:#fff}
+.fin p,.legal{color:#a9c5bf}.legal{border-color:#ffffff22}
 </style>
 </head>
 <body>
@@ -229,36 +267,54 @@ async function load() {
   }));
 }
 
-let heroTimer;
+let sliderStops = [];
+function stopSliders() { sliderStops.forEach(f => f()); sliderStops = []; }
+function slider(root) {
+  const items = [...root.querySelectorAll('.slides > *')], dots = [...root.querySelectorAll('.dots button')], n = items.length;
+  if (n < 2) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canHover = window.matchMedia('(hover: hover)').matches;
+  let i = 0, t = null, x0 = null, y0 = 0, over = false;
+  const go = k => {
+    i = (k + n) % n;
+    items.forEach((el, j) => el.classList.toggle('on', j === i));
+    dots.forEach((d, j) => d.classList.toggle('on', j === i));
+  };
+  const play = () => {
+    clearInterval(t);
+    if (!reduced) t = setInterval(() => { if (!document.hidden && !over) go(i + 1); }, 5500);
+  };
+  dots.forEach((d, j) => d.addEventListener('click', () => { go(j); play(); }));
+  if (canHover) { root.addEventListener('mouseenter', () => over = true); root.addEventListener('mouseleave', () => over = false); }
+  root.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; });
+  root.addEventListener('pointerup', e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { go(i + (dx < 0 ? 1 : -1)); play(); }
+  });
+  root.addEventListener('pointercancel', () => { x0 = null; });
+  play();
+  sliderStops.push(() => clearInterval(t));
+}
 const safe = u => /^(#|https?:)/.test(u || '') ? u : '#/shop';
 const head = (eb, title, link, label) => `<div class="sh"><div><p class="eyebrow">${eb}</p><h2>${title}</h2></div>${link ? `<a class="more" href="${link}">${label}</a>` : ''}</div>`;
+const dotsHtml = n => n > 1 ? `<div class="dots">${Array.from({ length: n }, (_, i) => `<button type="button" class="${i ? '' : 'on'}" aria-label="Slide ${i + 1}"></button>`).join('')}</div>` : '';
+const band = (cls, inner) => `<section class="band ${cls}"><div class="wrap">${inner}</div></section>`;
 function home() {
   const top = cats.filter(c => !c.parent_id);
   const heroes = banners.filter(b => b.placement === 'hero');
   const feats = banners.filter(b => b.placement === 'feature');
-  const slide = b => `<div class="slide"><div class="sm">${b.image_url ? `<img src="${esc(b.image_url)}" alt="">` : ''}</div><div class="st"><p class="eyebrow">PIC’S Cleaning Solutions</p><h1>${esc(b.headline)}</h1>${b.subtext ? `<p class="lead">${esc(b.subtext)}</p>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Shop now')}</a></div></div>`;
+  const slide = (b, i) => `<div class="slide ${i ? '' : 'on'}"><div class="sm">${b.image_url ? `<img src="${esc(b.image_url)}" alt="">` : ''}</div><div class="st"><p class="eyebrow">PIC’S Cleaning Solutions</p><h1>${esc(b.headline)}</h1>${b.subtext ? `<p class="lead">${esc(b.subtext)}</p>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Shop now')}</a></div></div>`;
   const list = heroes.length ? heroes : [{ headline: 'Your No. 1 cleaning store', subtext: 'Tools, machines and cleaning products for homes, offices and businesses.', button_text: 'Shop now', link: '#/shop' }];
-  const hero = `<section class="hero2"><div class="slides" id="hs">${list.map(slide).join('')}</div>${list.length > 1 ? `<div class="dots" id="dots">${list.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</section>`;
+  const hero = `<section class="hero2"><div class="hin" id="hs"><div class="slides">${list.map(slide).join('')}</div>${dotsHtml(list.length)}</div></section>`;
   const trust = '<div class="trust"><div><b>Secure payment</b><span>Pay safely with Paystack</span></div><div><b>Machines for hire</b><span>Rent by the day</span></div><div><b>Cleaning guides</b><span>Simple how-to articles</span></div><div><b>Restock plans</b><span>Never run out of supplies</span></div></div>';
-  const planRow = plans.length ? `<section class="blk">${head('Monthly restock', 'Choose your plan', '#/plans', 'See all plans')}<p class="lead">Let’s get to know your cleaning needs. Pick the plan that fits you.</p><div class="swipe">${plans.map(p => `<a class="card" href="#/plans/${tslug(p.customer_type)}"><div class="pimg">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.customer_type.charAt(0))}</div><div class="t"><b>${esc(p.name)}</b><span>${naira(p.price)} / month</span></div></a>`).join('')}</div></section>` : '';
-  const kitRow = kits.length ? `<section class="blk">${head('Cleaning kits', 'Start with PIC’S', '#/kits', 'See all kits')}<p class="lead">Don’t know where to start? We got you.</p><div class="swipe">${kits.map(kitCard).join('')}</div></section>` : '';
-  const featRow = feats.length ? `<section class="blk"><div class="swipe feats">${feats.map(b => `<div class="feat"><h3>${esc(b.headline)}</h3>${b.subtext ? `<p>${esc(b.subtext)}</p>` : ''}${b.image_url ? `<div class="ba"><figure><img src="${esc(b.image_url)}" alt="">${b.image2_url ? '<figcaption>Before</figcaption>' : ''}</figure>${b.image2_url ? `<figure><img src="${esc(b.image2_url)}" alt=""><figcaption>After</figcaption></figure>` : ''}</div>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Explore')}</a></div>`).join('')}</div></section>` : '';
-  const catRow = `<section class="blk">${head('Shop', 'Shop by category', '#/shop', 'View all')}<div class="cgrid">${top.map(c => `<a class="ctile" href="#/shop/${esc(c.slug)}"><div class="cimg">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : esc(c.name.charAt(0))}</div><span>${esc(c.name)}</span></a>`).join('')}</div></section>`;
-  const panel = '<section class="blk"><div class="panel"><p class="eyebrow">Made by PIC’S</p><h2>Cleaning products we make ourselves</h2><p>Clear instructions for every job.</p><a class="btn" href="#/brand">Explore PIC’S products</a></div></section>';
-  $('#app').innerHTML = `${hero}${trust}<div class="wrap" style="padding-top:0">${planRow}${kitRow}${featRow}${catRow}${panel}</div>`;
-  const hs = $('#hs'), dots = document.querySelectorAll('#dots i');
-  if (hs && dots.length) {
-    hs.addEventListener('scroll', () => {
-      const i = Math.round(hs.scrollLeft / hs.clientWidth);
-      dots.forEach((d, k) => d.classList.toggle('on', k === i));
-    }, { passive: true });
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      heroTimer = setInterval(() => {
-        const w = hs.clientWidth, end = hs.scrollLeft + w >= hs.scrollWidth - 5;
-        hs.scrollTo({ left: end ? 0 : hs.scrollLeft + w, behavior: 'smooth' });
-      }, 5500);
-    }
-  }
+  const planRow = plans.length ? band('mint', `${head('Monthly restock', 'Choose your plan', '#/plans', 'See all plans')}<p class="lead">Let’s get to know your cleaning needs. Pick the plan that fits you.</p><div class="swipe">${plans.map(p => `<a class="card" href="#/plans/${tslug(p.customer_type)}"><div class="pimg">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.customer_type.charAt(0))}</div><div class="t"><b>${esc(p.name)}</b><span>${naira(p.price)} / month</span></div></a>`).join('')}</div>`) : '';
+  const kitRow = kits.length ? band('', `${head('Cleaning kits', 'Start with PIC’S', '#/kits', 'See all kits')}<p class="lead">Don’t know where to start? We got you.</p><div class="swipe">${kits.map(kitCard).join('')}</div>`) : '';
+  const featRow = feats.length ? band('dark', `<div class="sl" id="fs"><div class="slides">${feats.map((b, i) => `<div class="fslide ${i ? '' : 'on'}"><div><p class="eyebrow">Featured</p><h2>${esc(b.headline)}</h2>${b.subtext ? `<p class="lead">${esc(b.subtext)}</p>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Explore')}</a></div>${b.image_url ? `<div class="ba"><figure><img src="${esc(b.image_url)}" alt="">${b.image2_url ? '<figcaption>Before</figcaption>' : ''}</figure>${b.image2_url ? `<figure><img src="${esc(b.image2_url)}" alt=""><figcaption>After</figcaption></figure>` : ''}</div>` : ''}</div>`).join('')}</div>${dotsHtml(feats.length)}</div>`) : '';
+  const catRow = band('', `${head('Shop', 'Shop by category', '#/shop', 'View all')}<div class="cgrid">${top.map(c => `<a class="ctile" href="#/shop/${esc(c.slug)}"><div class="cimg">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : esc(c.name.charAt(0))}</div><span>${esc(c.name)}</span></a>`).join('')}</div>`);
+  const panel = band('', '<div class="panel"><p class="eyebrow">Made by PIC’S</p><h2>Cleaning products we make ourselves</h2><p>Clear instructions for every job.</p><a class="btn" href="#/brand">Explore PIC’S products</a></div>');
+  $('#app').innerHTML = `${hero}${trust}${planRow}${kitRow}${featRow}${catRow}${panel}`;
+  slider($('#hs')); if ($('#fs')) slider($('#fs'));
 }
 
 function shop(slug) {
@@ -576,7 +632,7 @@ function runSearch() {
 }
 
 function route() {
-  clearInterval(heroTimer); closeMenu();
+  stopSliders(); closeMenu();
   if (!cats.length && !prods.length && window.__loadErr) return;
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
   const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), plans: () => plansPg(b), brand, search: searchPg, cart: cartPg, checkout, signin,
