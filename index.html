@@ -30,7 +30,7 @@ header{position:sticky;top:0;z-index:20;background:#ffffffee;backdrop-filter:blu
 .badge{position:absolute;top:3px;right:1px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center}
 .badge[hidden]{display:none}
 .dnav{display:none}
-.menu{position:fixed;inset:61px 0 0 0;z-index:19;background:#fff;padding:14px 24px 40px;overflow:auto}
+.menu{position:fixed;inset:65px 0 0 0;z-index:19;background:#fff;padding:14px 24px 40px;overflow:auto}
 .menu[hidden]{display:none}
 .menu a{display:block;font:400 36px 'Instrument Serif',Georgia,serif;padding:12px 0;border-bottom:1px solid var(--line);text-decoration:none}
 @media(min-width:900px){
@@ -129,33 +129,6 @@ header{background:#0f3b3fee;border-bottom:1px solid #ffffff1a}
 .btn.alt{color:var(--deep);border-color:var(--deep);background:transparent}
 .chip.on{background:var(--deep);border-color:var(--deep)}
 .more{color:var(--lime-d);font-weight:500}
-/* hero + slides */
-.hero2{background:linear-gradient(135deg,var(--deep),#176069);color:#fff}
-.hin{max-width:1120px;margin:0 auto;touch-action:pan-y}
-.slides{display:grid}
-.slides>*{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s}
-.slides>.on{opacity:1;visibility:visible;transition:opacity .9s ease,visibility 0s}
-.slide{display:grid;align-content:start}
-.slide .sm{aspect-ratio:5/4;overflow:hidden;background:#1a5a62}
-.slide .sm img{width:100%;height:100%;object-fit:cover;transform:scale(1.07);transition:transform 7s ease-out}
-.slide.on .sm img{transform:scale(1)}
-.slide .st{padding:26px 20px 6px;transform:translateY(14px);transition:transform .9s ease}
-.slide.on .st{transform:none}
-.slide h1{color:#fff;margin-bottom:14px}
-.slide .lead{color:#c5dcd6}
-.slide .eyebrow,.dark .eyebrow{color:#a9d46a}
-.hero2 .btn,.dark .btn{background:var(--lime);border-color:var(--lime);color:var(--deep2)}
-.hero2 .btn:hover,.dark .btn:hover{background:#9ad243}
-.dots{display:flex;gap:8px;justify-content:center;padding:18px 0 24px}
-.dots button{width:8px;height:8px;border-radius:4px;border:0;padding:0;background:#ffffff55;cursor:pointer;transition:width .35s,background .35s}
-.dots button.on{width:28px;background:var(--lime)}
-@media(min-width:860px){
-  .hin{padding:44px 20px 6px}
-  .slide{grid-template-columns:1fr 1.15fr;align-items:center;gap:48px}
-  .slide .st{order:-1;padding:0 0 0 8px}
-  .slide .sm{aspect-ratio:4/3;border-radius:16px}
-  .dots{justify-content:flex-start;padding:22px 8px 30px}
-}
 .trust{display:flex;gap:34px;overflow-x:auto;margin:0;max-width:none;padding:16px 20px;background:var(--lime);border:0;scrollbar-width:none}
 @media(min-width:760px){.trust{justify-content:center}}
 .trust div{flex:0 0 auto}.trust b{display:block;font-weight:600;font-size:14px;color:var(--deep2)}.trust span{color:#244a1c;font-size:13px}
@@ -177,16 +150,128 @@ header{background:#0f3b3fee;border-bottom:1px solid #ffffff1a}
 footer{background:var(--deep2);color:#fff}
 .fin .logo{color:#fff}.fin b{color:#fff}.fin a{color:#a9c5bf}.fin a:hover{color:#fff}
 .fin p,.legal{color:#a9c5bf}.legal{border-color:#ffffff22}
+/* ---- layout v2: inspired by PIC Cleaning Services ---- */
+.bar{display:flex;align-items:center;justify-content:space-between;height:64px;padding:0 10px 0 16px;gap:14px;grid-template-columns:none}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-weight:600;font-size:19px;white-space:nowrap}
+.brand svg{width:30px;height:30px}
+.r{align-items:center}
+@media(min-width:900px){.bar{padding:0 20px}.dnav{flex:1;justify-content:center}}
+/* hero: tall photo, text on top */
+.hero2{background:var(--deep2);color:#fff}
+.hin{position:relative;touch-action:pan-y}
+.slides{display:grid}
+.slides>*{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s}
+.slides>.on{opacity:1;visibility:visible;transition:opacity .9s ease,visibility 0s}
+.slide{position:relative;display:flex;align-items:flex-end;min-height:560px;min-height:min(calc(100svh - 65px),820px);overflow:hidden;background:linear-gradient(135deg,var(--deep),#176069)}
+.slide .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.07);transition:transform 7s ease-out}
+.slide.on .bg{transform:scale(1)}
+.slide::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#0b2a2ef2 6%,#0b2a2e99 48%,#0b2a2e40)}
+.slide .st{position:relative;z-index:1;width:100%;max-width:1120px;margin:0 auto;padding:0 20px 96px;transform:translateY(14px);transition:transform .9s ease}
+.slide.on .st{transform:none}
+.slide h1{color:#fff;font-size:clamp(42px,11vw,80px);max-width:11em;margin-bottom:14px}
+.slide .lead{color:#e3efec;font-size:19px;max-width:28em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.hero2 .btn{background:var(--lime);border-color:var(--lime);color:var(--deep2)}
+.hero2 .btn:hover{background:#9ad243}
+.hero2 .btn.wab{background:#1fb35a;border-color:#1fb35a;color:#fff}
+.hin .dots{position:absolute;left:0;right:0;bottom:30px;padding:0;justify-content:center}
+.dots{display:flex;gap:8px;justify-content:center;padding:18px 0 24px}
+.dots button{width:8px;height:8px;border-radius:4px;border:0;padding:0;background:#ffffff66;cursor:pointer;transition:width .35s,background .35s}
+.dots button.on{width:28px;background:var(--lime)}
+/* centred section titles */
+.sh{flex-direction:column;align-items:center;text-align:center;gap:4px}
+.sh .eyebrow{margin-bottom:6px}
+.more{display:block;margin-top:2px}
+.band .lead{text-align:center}
+/* big photo cards (categories) */
+.cc-grid{display:grid;gap:18px;grid-template-columns:1fr}
+@media(min-width:700px){.cc-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1000px){.cc-grid{grid-template-columns:repeat(3,1fr)}}
+.ccard{position:relative;display:block;aspect-ratio:4/3;border-radius:26px;overflow:hidden;color:#fff;text-decoration:none;isolation:isolate;background:linear-gradient(135deg,var(--deep),#176069)}
+.ccard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .6s}
+.ccard:hover img{transform:scale(1.05)}
+.ccard::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#071d20ee,#071d2044 62%,transparent);z-index:-1}
+.ccard .ov{position:absolute;left:0;right:0;bottom:0;padding:22px}
+.ccard h3{color:#fff;font-size:30px;margin-bottom:4px}
+.ccard span{font-size:14px;font-weight:500;color:#c9e6a0}
+/* colourful filter pills */
+.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:0 0 14px}
+.pill{padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:500;font-size:15px;color:#1c2528;border:2px solid transparent}
+.pill.on{border-color:var(--ink);box-shadow:0 4px 12px #0002}
+.pills.sub .pill{border-color:var(--line);padding:8px 16px;font-size:14px}
+.pills.sub .pill.on{border-color:var(--ink)}
+.sbox{max-width:480px;margin:18px auto 26px}
+.sbox input{border-radius:999px;padding-left:20px}
+/* big product cards */
+.pgrid{display:grid;gap:22px;grid-template-columns:1fr}
+@media(min-width:620px){.pgrid{grid-template-columns:1fr 1fr}}
+@media(min-width:980px){.pgrid{grid-template-columns:repeat(3,1fr)}}
+.pc{background:#fff;border-radius:24px;box-shadow:0 8px 28px #0f3b3f1a;overflow:hidden;display:flex;flex-direction:column}
+.pc .pimg{border-radius:0;background:#fff;aspect-ratio:1}
+.pc .pimg img{object-fit:contain;padding:12px}
+.pcb{padding:6px 20px 22px;display:grid;gap:8px;text-align:center;justify-items:center}
+.pcb a{text-decoration:none}.pcb b{font-size:19px;font-weight:600;line-height:1.25}.pcb span{color:var(--muted);font-size:17px}
+.pcb .btn{width:100%;margin-top:6px}
+/* before / after drag slider */
+.cmp-grid{display:grid;gap:34px;grid-template-columns:1fr;margin-top:20px}
+@media(min-width:800px){.cmp-grid{grid-template-columns:1fr 1fr}}
+.cmpwrap{margin:0}
+.cmp{position:relative;aspect-ratio:4/5;border-radius:24px;overflow:hidden;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;background:var(--soft)}
+.cmp.static{cursor:default}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.cmp .ca{clip-path:inset(0 calc(100% - var(--p)) 0 0)}
+.cmp .cl{position:absolute;top:0;bottom:0;left:var(--p);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px #0006}
+.cmp .ch{position:absolute;top:50%;left:var(--p);width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;color:var(--deep);display:grid;place-items:center;font-weight:700;box-shadow:0 4px 14px #0005}
+.cmp .tag{position:absolute;bottom:14px;background:#fffe;color:var(--deep2);font-size:12px;font-weight:600;padding:3px 12px;border-radius:999px}
+.cmp .tag.l{left:14px}.cmp .tag.r{right:14px}
+.cmpwrap figcaption{padding:16px 4px 0;text-align:center}
+.cmpwrap h3{margin-bottom:6px}.cmpwrap p{color:var(--muted)}.cmpwrap .btn{margin-top:6px}
+/* floating buttons */
+.fab{position:fixed;right:16px;z-index:25;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;border:0;cursor:pointer;box-shadow:0 8px 22px #0005;color:#fff;text-decoration:none}
+.fab[hidden]{display:none}
+.fab.up{bottom:88px;width:44px;height:44px;border-radius:12px;background:var(--deep)}
+.fab svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* ---- fun layer ---- */
+.btn{box-shadow:0 4px 0 #0b2a2e33;transition:transform .12s,box-shadow .12s,background .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 #0b2a2e33}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0b2a2e33}
+.btn[disabled]{box-shadow:none;transform:none}
+.slide .st{padding-bottom:128px}
+.slide h1 em{font-style:normal;color:var(--lime);display:inline-block;padding-bottom:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='10' viewBox='0 0 60 10'%3E%3Cpath d='M0 5Q7.500 0 15 5T30 5T45 5T60 5' fill='none' stroke='%2386c232' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") left bottom/60px 10px repeat-x}
+.hin .dots{bottom:62px}
+.wave{position:absolute;left:0;bottom:-1px;width:100%;height:46px;z-index:3;display:block}
+.bubbles{position:absolute;inset:0;overflow:hidden;z-index:2;pointer-events:none}
+.bub{position:absolute;bottom:-70px;left:var(--l);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffffffd0,#ffffff22 62%,#ffffff10);border:1px solid #ffffff66;animation:rise var(--t) linear var(--d) infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{transform:translate(16px,-45vh)}100%{transform:translate(-12px,-100vh);opacity:.1}}
+.mq{overflow:hidden;background:var(--lime);color:var(--deep2);font-weight:600;white-space:nowrap}
+.mqt{display:inline-flex;animation:mq 30s linear infinite}
+.mqt span{padding:15px 22px}.mqt span::after{content:"✦";margin-left:44px;opacity:.55}
+@keyframes mq{to{transform:translateX(-50%)}}
+.ccard{transition:transform .25s}.ccard:hover{transform:translateY(-5px) rotate(-.6deg)}
+.ccard .ico{position:absolute;top:16px;left:16px;width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:25px;box-shadow:0 4px 14px #0005;transform:rotate(-8deg)}
+.pc{transition:transform .25s,box-shadow .25s}.pc:hover{transform:translateY(-5px);box-shadow:0 14px 34px #0f3b3f26}
+.pc .pimg{position:relative}
+.ptag{position:absolute;top:14px;right:14px;background:var(--lime);color:var(--deep2);font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;transform:rotate(4deg);box-shadow:0 4px 0 #0b2a2e2e}
+.pill{transition:transform .15s}.pill:hover{transform:translateY(-2px) rotate(-1.5deg)}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+.badge.pop{animation:pop .45s}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+.eyebrow::before{content:"✦";background:none;width:auto;height:auto;border-radius:0;color:var(--lime-d);font-size:13px;margin-right:8px}
+.panel{position:relative;overflow:hidden}
+.panel::before,.panel::after{content:"";position:absolute;border-radius:50%;border:2px solid #0b2a2e22;pointer-events:none}
+.panel::before{width:160px;height:160px;left:-40px;top:-50px}.panel::after{width:100px;height:100px;right:-20px;bottom:-30px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.rv{opacity:1;transform:none}}
 </style>
 </head>
 <body>
 <header><div class="bar">
-  <div class="l"><button class="ib mbtn" id="mb" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button></div>
-  <a class="logo" href="#/">PIC’S</a>
+  <a class="brand" href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4c3.3 4.1 6 7.2 6 10.8a6 6 0 0 1-12 0c0-3.600 2.700-6.700 6-10.800z" fill="#86c232"/><path d="M9 14a3 3 0 0 0 2.400 2.900" stroke="#fff" stroke-width="1.500" stroke-linecap="round" fill="none"/></svg><span>PIC’S Cleaning</span></a>
   <nav class="dnav" aria-label="Main"><a href="#/">Home</a><a href="#/shop">Shop</a><a href="#/brand">PIC’S</a><a href="#/blog">Blog</a><a href="#/hiring">Hiring</a><a href="#/sell">Sell on PIC</a><a href="#/signin" class="js-auth">Sign in</a></nav>
   <div class="r">
     <a class="ib" href="#/search" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></a>
-    <a class="ib" href="#/cart" aria-label="Cart"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11H6.2L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="badge" id="cc" hidden>0</span></a>
+    <a class="ib" href="#/cart" aria-label="Cart"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.200 11H6.200L5 8z"/><path d="M9 8V6.500a3 3 0 0 1 6 0V8"/></svg><span class="badge" id="cc" hidden>0</span></a>
+    <button class="ib mbtn" id="mb" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
   </div>
 </div></header>
 <div class="menu" id="menu" hidden>
@@ -203,6 +288,7 @@ footer{background:var(--deep2);color:#fff}
   </div>
   <p class="legal">© PIC’S Cleaning Solutions · Secure payments by Paystack</p>
 </footer>
+<button id="top" class="fab up" hidden onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button>
 <div id="toast" role="status"></div>
 
 <script src="config.js"></script>
@@ -229,7 +315,7 @@ try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
 function saveCart() {
   try { localStorage.setItem('cart', JSON.stringify(cart)); } catch (e) {}
   const n = cart.reduce((a, i) => a + i.qty, 0), cc = $('#cc');
-  cc.textContent = n; cc.hidden = !n;
+  cc.textContent = n; cc.hidden = !n; cc.classList.remove('pop'); void cc.offsetWidth; if (n) cc.classList.add('pop');
 }
 function toast(t) {
   const el = $('#toast'); el.textContent = t; el.classList.add('show');
@@ -238,7 +324,7 @@ function toast(t) {
 const findV = id => { for (const p of prods) for (const v of p.v) if (v.id === id) return v; };
 const minPrice = p => p.v.length ? Math.min(...p.v.map(v => Number(v.price))) : null;
 const img = p => p.img ? `<img src="${esc(p.img)}" alt="${esc(p.name)}">` : esc(p.name.charAt(0));
-const card = p => `<a class="card" href="#/product/${esc(p.slug)}"><div class="pimg">${img(p)}</div><div class="t"><b>${esc(p.name)}</b><span>${p.v.length ? (p.v.length > 1 ? 'From ' : '') + naira(minPrice(p)) : 'Unavailable'}</span></div></a>`;
+const card = p => pc(p);
 const sec = (h, t, open) => t ? `<details class="sec" ${open ? 'open' : ''}><summary>${h}</summary><p>${esc(t)}</p></details>` : '';
 const nf = () => $('#app').innerHTML = '<section class="wrap"><h1>Page not found</h1><p><a href="#/shop">Go to the shop</a></p></section>';
 
@@ -300,42 +386,84 @@ const safe = u => /^(#|https?:)/.test(u || '') ? u : '#/shop';
 const head = (eb, title, link, label) => `<div class="sh"><div><p class="eyebrow">${eb}</p><h2>${title}</h2></div>${link ? `<a class="more" href="${link}">${label}</a>` : ''}</div>`;
 const dotsHtml = n => n > 1 ? `<div class="dots">${Array.from({ length: n }, (_, i) => `<button type="button" class="${i ? '' : 'on'}" aria-label="Slide ${i + 1}"></button>`).join('')}</div>` : '';
 const band = (cls, inner) => `<section class="band ${cls}"><div class="wrap">${inner}</div></section>`;
+const icon = n => /machine|equip/i.test(n) ? '⚙️' : /laundry|wash|fabric/i.test(n) ? '🧺' : /body|personal|care|skin|hair/i.test(n) ? '🧴' : /construct/i.test(n) ? '🧱' : /home|house|kitchen|bath/i.test(n) ? '🏠' : /pic/i.test(n) ? '✨' : '🧽';
+const palette = ['#c9defc', '#fde0c2', '#c6f1dc', '#e3d4fb', '#fdf1a0', '#fbd0e6', '#bfe7f2', '#e1e8b5'];
+const pc = p => {
+  const none = !p.v.length || p.v.every(v => v.stock < 1), one = p.v.length === 1;
+  return `<article class="pc"><a href="#/product/${esc(p.slug)}"><div class="pimg">${img(p)}${p.v.length ? `<span class="ptag">${p.v.length > 1 ? 'From ' : ''}${naira(minPrice(p))}</span>` : ''}</div></a>
+  <div class="pcb"><a href="#/product/${esc(p.slug)}"><b>${esc(p.name)}</b></a>${p.v.length ? '' : '<span>Unavailable</span>'}
+  ${none ? '<button class="btn" disabled>Out of stock</button>' : one ? `<button class="btn" onclick="quickAdd('${p.id}')">Add to cart</button>` : `<a class="btn alt" style="margin-left:0;width:100%" href="#/product/${esc(p.slug)}">Choose options</a>`}</div></article>`;
+};
+function quickAdd(id) {
+  const p = prods.find(x => x.id === id), v = p && p.v.find(x => x.stock > 0); if (!v) return;
+  const ex = cart.find(i => i.id === v.id);
+  if (ex) ex.qty = Math.min(ex.qty + 1, v.stock); else cart.push({ id: v.id, name: p.name, price: v.price, qty: 1 });
+  saveCart(); toast('Added to cart');
+}
+function initFabs() {
+  const up = $('#top');
+  window.addEventListener('scroll', () => { up.hidden = window.scrollY < 600; }, { passive: true });
+}
+document.addEventListener('pointerdown', e => {
+  const c = e.target.closest && e.target.closest('.cmp:not(.static)'); if (!c) return;
+  const set = ev => { const r = c.getBoundingClientRect(); c.style.setProperty('--p', Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100)) + '%'); };
+  set(e);
+  const up = () => { window.removeEventListener('pointermove', set); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+  window.addEventListener('pointermove', set); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+});
+
 function home() {
   const top = cats.filter(c => !c.parent_id);
   const heroes = banners.filter(b => b.placement === 'hero');
   const feats = banners.filter(b => b.placement === 'feature');
-  const slide = (b, i) => `<div class="slide ${i ? '' : 'on'}"><div class="sm">${b.image_url ? `<img src="${esc(b.image_url)}" alt="">` : ''}</div><div class="st"><p class="eyebrow">PIC’S Cleaning Solutions</p><h1>${esc(b.headline)}</h1>${b.subtext ? `<p class="lead">${esc(b.subtext)}</p>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Shop now')}</a></div></div>`;
+  const slide = (b, i) => `<div class="slide ${i ? '' : 'on'}">${b.image_url ? `<img class="bg" src="${esc(b.image_url)}" alt="">` : ''}<div class="st"><h1>${esc(b.headline).replace(/(\S+)$/, '<em>$1</em>')}</h1>${b.subtext ? `<p class="lead">${esc(b.subtext)}</p>` : ''}<div class="cta"><a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Shop now')}</a></div></div></div>`;
   const list = heroes.length ? heroes : [{ headline: 'Your No. 1 cleaning store', subtext: 'Tools, machines and cleaning products for homes, offices and businesses.', button_text: 'Shop now', link: '#/shop' }];
-  const hero = `<section class="hero2"><div class="hin" id="hs"><div class="slides">${list.map(slide).join('')}</div>${dotsHtml(list.length)}</div></section>`;
-  const trust = '<div class="trust"><div><b>Secure payment</b><span>Pay safely with Paystack</span></div><div><b>Machines for hire</b><span>Rent by the day</span></div><div><b>Cleaning guides</b><span>Simple how-to articles</span></div><div><b>Restock plans</b><span>Never run out of supplies</span></div></div>';
-  const planRow = plans.length ? band('mint', `${head('Monthly restock', 'Choose your plan', '#/plans', 'See all plans')}<p class="lead">Let’s get to know your cleaning needs. Pick the plan that fits you.</p><div class="swipe">${plans.map(p => `<a class="card" href="#/plans/${tslug(p.customer_type)}"><div class="pimg">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.customer_type.charAt(0))}</div><div class="t"><b>${esc(p.name)}</b><span>${naira(p.price)} / month</span></div></a>`).join('')}</div>`) : '';
+  const bubbles = [[34,8,0,11],[18,22,3,9],[52,38,1,14],[24,55,5,10],[40,70,2,13],[16,84,6,8],[60,92,4,15]].map(([sz, l, d, t]) => `<span class="bub" style="--s:${sz}px;--l:${l}%;--d:${d}s;--t:${t}s"></span>`).join('');
+  const wave = '<svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 35c200 40 400 40 600 10s420-50 640-20c80 11 160 25 200 30v15H0z" fill="#86c232"/></svg>';
+  const words = ['Fresh', 'Spotless', 'Secure payment', 'Machines for hire', 'Restock plans', 'Cleaning kits', 'Simple guides'];
+  const mq = `<div class="mq" aria-hidden="true"><div class="mqt">${[0, 1].map(() => words.map(w => `<span>${w}</span>`).join('')).join('')}</div></div>`;
+  const hero = `<section class="hero2"><div class="hin" id="hs"><div class="slides">${list.map(slide).join('')}</div><div class="bubbles" aria-hidden="true">${bubbles}</div>${wave}${dotsHtml(list.length)}</div></section>${mq}`;
+  const planRow = plans.length ? band('mint', `${head('Monthly restock', 'Never run out of sparkle', '#/plans', 'See all plans')}<p class="lead">Let’s get to know your cleaning needs. Pick the plan that fits you.</p><div class="swipe">${plans.map(p => `<a class="card" href="#/plans/${tslug(p.customer_type)}"><div class="pimg">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.customer_type.charAt(0))}</div><div class="t"><b>${esc(p.name)}</b><span>${naira(p.price)} / month</span></div></a>`).join('')}</div>`) : '';
   const kitRow = kits.length ? band('', `${head('Cleaning kits', 'Start with PIC’S', '#/kits', 'See all kits')}<p class="lead">Don’t know where to start? We got you.</p><div class="swipe">${kits.map(kitCard).join('')}</div>`) : '';
-  const featRow = feats.length ? band('dark', `<div class="sl" id="fs"><div class="slides">${feats.map((b, i) => `<div class="fslide ${i ? '' : 'on'}"><div><p class="eyebrow">Featured</p><h2>${esc(b.headline)}</h2>${b.subtext ? `<p class="lead">${esc(b.subtext)}</p>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Explore')}</a></div>${b.image_url ? `<div class="ba"><figure><img src="${esc(b.image_url)}" alt="">${b.image2_url ? '<figcaption>Before</figcaption>' : ''}</figure>${b.image2_url ? `<figure><img src="${esc(b.image2_url)}" alt=""><figcaption>After</figcaption></figure>` : ''}</div>` : ''}</div>`).join('')}</div>${dotsHtml(feats.length)}</div>`) : '';
-  const catRow = band('', `${head('Shop', 'Shop by category', '#/shop', 'View all')}<div class="cgrid">${top.map(c => `<a class="ctile" href="#/shop/${esc(c.slug)}"><div class="cimg">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : esc(c.name.charAt(0))}</div><span>${esc(c.name)}</span></a>`).join('')}</div>`);
+  const catRow = band('', `${head('Shop', 'Pick your clean', '#/shop', 'View all products')}<div class="cc-grid">${top.map(c => `<a class="ccard" href="#/shop/${esc(c.slug)}">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : ''}<span class="ico">${icon(c.name)}</span><div class="ov"><h3>${esc(c.name)}</h3><span>Shop now →</span></div></a>`).join('')}</div>`);
+  const cap = b => `<figcaption><h3>${esc(b.headline)}</h3>${b.subtext ? `<p>${esc(b.subtext)}</p>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Explore')}</a></figcaption>`;
+  const cmp = b => b.image2_url
+    ? `<figure class="cmpwrap"><div class="cmp" style="--p:50%"><img class="cb" src="${esc(b.image2_url)}" alt="After"><img class="ca" src="${esc(b.image_url)}" alt="Before"><span class="tag l">Before</span><span class="tag r">After</span><span class="cl"></span><span class="ch">‹›</span></div>${cap(b)}</figure>`
+    : `<figure class="cmpwrap"><div class="cmp static">${b.image_url ? `<img class="cb" src="${esc(b.image_url)}" alt="">` : ''}</div>${cap(b)}</figure>`;
+  const featRow = feats.length ? band('mint', `${head('Results', 'Squeaky-clean results')}<p class="lead">Drag the slider to compare before and after.</p><div class="cmp-grid">${feats.map(cmp).join('')}</div>`) : '';
   const panel = band('', '<div class="panel"><p class="eyebrow">Made by PIC’S</p><h2>Cleaning products we make ourselves</h2><p>Clear instructions for every job.</p><a class="btn" href="#/brand">Explore PIC’S products</a></div>');
-  $('#app').innerHTML = `${hero}${trust}${planRow}${kitRow}${featRow}${catRow}${panel}`;
-  slider($('#hs')); if ($('#fs')) slider($('#fs'));
+  $('#app').innerHTML = `${hero}${planRow}${kitRow}${catRow}${featRow}${panel}`;
+  slider($('#hs'));
 }
 
 function shop(slug) {
   const top = cats.filter(c => !c.parent_id);
   const cur = cats.find(c => c.slug === slug);
+  const topCur = cur && cur.parent_id ? cats.find(c => c.id === cur.parent_id) : cur;
   let list = prods;
   if (cur) {
     const ids = [cur.id, ...cats.filter(c => c.parent_id === cur.id).map(c => c.id)];
     list = prods.filter(p => p.cids.some(i => ids.includes(i)));
   }
-  const subs = cur ? cats.filter(c => c.parent_id === cur.id) : [];
-  $('#app').innerHTML = `<section class="wrap"><h1>${esc(cur ? cur.name : 'Shop')}</h1><br>
-  <div class="filters"><a class="chip ${cur ? '' : 'on'}" href="#/shop">All</a>${top.map(c => `<a class="chip ${cur && cur.id === c.id ? 'on' : ''}" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>
-  ${subs.length ? `<div class="filters">${subs.map(c => `<a class="chip" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
-  ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<p class="msg">No products here yet. Check back soon.</p>'}</section>`;
+  const subs = topCur ? cats.filter(c => c.parent_id === topCur.id) : [];
+  const pill = (href, label, on, bg) => `<a class="pill ${on ? 'on' : ''}" href="${href}" style="background:${bg}">${esc(label)}</a>`;
+  window.__shopList = list;
+  $('#app').innerHTML = `<section class="wrap"><h1 style="text-align:center">${esc(cur ? cur.name : 'Shop')}</h1><br>
+  <div class="pills">${pill('#/shop', 'All Products', !cur, '#15191a;color:#fff')}${top.map((c, i) => pill('#/shop/' + esc(c.slug), c.name, topCur && topCur.id === c.id, palette[i % palette.length])).join('')}</div>
+  ${subs.length ? `<div class="pills sub">${subs.map(c => pill('#/shop/' + esc(c.slug), c.name, cur && cur.id === c.id, '#fff')).join('')}</div>` : ''}
+  <div class="sbox"><input id="q2" type="search" placeholder="Search in this list" oninput="shopFilter()"></div>
+  <div class="pgrid" id="pg">${list.map(card).join('')}</div>
+  ${list.length ? '' : '<p class="msg">No products here yet. Check back soon.</p>'}</section>`;
+}
+function shopFilter() {
+  const q = $('#q2').value.trim().toLowerCase(), l = (window.__shopList || []).filter(p => p.name.toLowerCase().includes(q));
+  $('#pg').innerHTML = l.length ? l.map(card).join('') : '<p class="msg" style="grid-column:1/-1">Nothing found.</p>';
 }
 
 function brand() {
   const list = prods.filter(p => p.is_own_brand);
-  $('#app').innerHTML = `<section class="wrap"><h1>PIC’S cleaning products</h1><p>Our own brand, made for tough jobs.</p><br>
-  ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<p class="msg">Our products are being added. Check back soon.</p>'}</section>`;
+  $('#app').innerHTML = `<section class="wrap"><h1 style="text-align:center">PIC’S cleaning products</h1><p class="lead" style="text-align:center">Our own brand, made for tough jobs.</p><br>
+  ${list.length ? `<div class="pgrid">${list.map(card).join('')}</div>` : '<p class="msg">Our products are being added. Check back soon.</p>'}</section>`;
 }
 
 function product(slug) {
@@ -628,9 +756,16 @@ function runSearch() {
   const q = $('#q').value.trim().toLowerCase(), el = $('#sr');
   if (!q) { el.innerHTML = '<p class="lead">Type a word to find a product.</p>'; return; }
   const r = prods.filter(p => p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q));
-  el.innerHTML = r.length ? `<div class="grid">${r.map(card).join('')}</div>` : '<p class="msg">Nothing found. Try another word.</p>';
+  el.innerHTML = r.length ? `<div class="pgrid">${r.map(card).join('')}</div>` : '<p class="msg">Nothing found. Try another word.</p>';
 }
 
+let io;
+function reveal() {
+  if (io) io.disconnect();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .1, rootMargin: '0px 0px -30px 0px' });
+  document.querySelectorAll('.band .wrap > *, .pc, .ccard, .cmpwrap').forEach(el => { el.classList.add('rv'); io.observe(el); });
+}
 function route() {
   stopSliders(); closeMenu();
   if (!cats.length && !prods.length && window.__loadErr) return;
@@ -638,6 +773,7 @@ function route() {
   const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), plans: () => plansPg(b), brand, search: searchPg, cart: cartPg, checkout, signin,
     blog: () => b ? postPg(b) : blogPg(), hiring: hiringPg, hire: () => hirePg(b), sell: () => soon('Sell on PIC') };
   (m[a] || home)();
+  reveal();
   window.scrollTo(0, 0);
 }
 
@@ -654,6 +790,7 @@ function setUser(u) { user = u; document.querySelectorAll('.js-auth').forEach(a 
     return;
   }
   window.addEventListener('hashchange', route);
+  initFabs();
   const qs = new URLSearchParams(location.search), ref = qs.get('reference') || qs.get('trxref');
   if (ref) { history.replaceState(null, '', location.pathname + '#/paid'); payResult(ref); }
   else route();
