@@ -402,8 +402,8 @@ async function bannersView() {
   const { data, error } = await sb.from('banners').select('*').order('placement').order('sort_order');
   if (error) return say(error.message, 1);
   $('#v').innerHTML = `<h2>Add a home page slide</h2><form class="box" onsubmit="addBanner(event)">
-    <label>Where does it go?<select id="bp"><option value="hero">Top slider (big picture)</option><option value="feature">Feature slide (like Green Sponge or Vacuum Cleaner)</option></select></label>
-    <label>Headline<input id="bh" placeholder="e.g. Tired of scrubbing too hard?" required></label>
+    <label>Where does it go?<select id="bp"><option value="hero">Top slider (big picture)</option><option value="feature">Before and after (drag slider)</option><option value="brand">PIC’S products page (tall sliding pictures)</option><option value="panel">“Made by PIC’S” block (background picture)</option></select></label>
+    <label>Headline (not needed for the PIC’S products page pictures)<input id="bh" placeholder="e.g. Tired of scrubbing too hard?"></label>
     <label>Text under it<textarea id="bx" rows="2" placeholder="e.g. Meet the simple solution for everyday cleaning."></textarea></label>
     <label>Button text<input id="bb" placeholder="e.g. Explore products"></label>
     <label>Button goes to<select id="bl"><option value="#/shop">Shop</option><option value="#/brand">PIC’S products</option><option value="#/kits">Kits</option><option value="#/plans">Restock plans</option><option value="#/hiring">Machine hiring</option><option value="#/blog">Blog</option></select></label>
@@ -411,7 +411,7 @@ async function bannersView() {
     <label>Picture<input id="bi" type="file" accept="image/*"></label>
     <label>Second picture (optional). For a feature slide, the first picture shows as Before and this one as After.<input id="bi2" type="file" accept="image/*"></label>
     <button class="btn" type="submit">Save slide</button></form>
-  <h2>Your slides</h2>${data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.image_url ? `<img class="th" src="${esc(x.image_url)}" alt="">` : ''}<div><b>${esc(x.headline)}</b><br><small>${x.placement === 'hero' ? 'Top slider' : 'Feature slide'} · ${x.is_active ? 'Visible' : 'Hidden'}</small></div></div>
+  <h2>Your slides</h2>${data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.image_url ? `<img class="th" src="${esc(x.image_url)}" alt="">` : ''}<div><b>${esc(x.headline || '(picture only)')}</b><br><small>${({ hero: 'Top slider', feature: 'Before and after', brand: 'PIC’S products page', panel: 'Made by PIC’S block' })[x.placement] || x.placement} · ${x.is_active ? 'Visible' : 'Hidden'}</small></div></div>
     <div><button class="btn alt sm" onclick="toggleBanner('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button> <button class="btn alt sm" onclick="delBanner('${x.id}')">Delete</button></div></div></div>`).join('') || '<p>No slides yet. The home page shows the plain green header until you add one.</p>'}`;
 }
 async function addBanner(e) {
