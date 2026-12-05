@@ -262,6 +262,93 @@ footer{background:var(--deep2);color:#fff}
 .panel::before,.panel::after{content:"";position:absolute;border-radius:50%;border:2px solid #0b2a2e22;pointer-events:none}
 .panel::before{width:160px;height:160px;left:-40px;top:-50px}.panel::after{width:100px;height:100px;right:-20px;bottom:-30px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.rv{opacity:1;transform:none}}
+/* ---- big pictures, own shop design ---- */
+.fcard{position:relative;display:block;border-radius:28px;overflow:hidden;color:#fff;text-decoration:none;isolation:isolate;min-height:460px;background:linear-gradient(135deg,var(--deep),#176069)}
+.fcard,.fcard img,.bhero img{-webkit-user-drag:none;user-select:none}
+.fcard img{pointer-events:none}
+.fcard .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .8s}
+.fcard:hover .bg{transform:scale(1.04)}
+.fcard .bgb{position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(26px) saturate(1.15);z-index:-3}
+.fcard .fg{position:absolute;left:0;right:0;top:0;width:100%;height:62%;object-fit:contain;z-index:-2;padding:20px}
+.fcard::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#071d20f2 4%,#071d2099 38%,transparent 66%);z-index:-1}
+.fcard .tin{position:absolute;left:0;right:0;bottom:0;padding:26px 24px 30px}
+.fcard h3{font-size:clamp(30px,8vw,46px);color:#fff;margin-bottom:6px}
+.fcard p{color:#d9ebe6;margin:0 0 14px}
+.fcard .eyebrow{color:#a9d46a;margin-bottom:8px}
+.fcard .btn{background:var(--lime);border-color:var(--lime);color:var(--deep2)}
+.fstack{display:grid;gap:22px;grid-template-columns:1fr}
+.fstack .fcard{min-height:min(74svh,640px)}
+@media(min-width:900px){.fstack{grid-template-columns:1fr 1fr}.fstack .fcard{min-height:560px}}
+.tall{position:relative;border-radius:28px;overflow:hidden;margin-top:18px;touch-action:pan-y;background:var(--deep2)}
+.tall .slides>.fcard{border-radius:0;min-height:min(76svh,680px)}
+.tall .fcard .tin{padding-bottom:58px}
+.tall .dots{position:absolute;left:0;right:0;bottom:16px;padding:0}
+@media(min-width:900px){.tall .slides>.fcard{min-height:560px}}
+/* PIC'S products page */
+.bhero{position:relative;display:flex;align-items:flex-end;min-height:560px;min-height:calc(100svh - 65px);overflow:hidden;background:linear-gradient(135deg,var(--deep),#176069);color:#fff;touch-action:pan-y}
+.bhero .slides{position:absolute;inset:0;height:100%;grid-template-rows:100%}
+.bhero .bs{position:relative;height:100%;overflow:hidden}
+.bhero .bs .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.07);transition:transform 7s ease-out}
+.bhero .bs.on .bg{transform:scale(1)}
+.bhero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#071d20ee 6%,#071d2088 45%,#071d2033);pointer-events:none}
+.btxt{position:relative;z-index:2;width:100%;max-width:1120px;margin:0 auto;padding:0 20px 128px}
+.btxt h1{color:#fff;font-size:clamp(42px,11vw,84px);max-width:9em}
+.btxt .lead{color:#e3efec;font-size:21px;margin-top:10px}
+.btxt .eyebrow{color:#a9d46a}
+.bhero .dots{position:absolute;left:0;right:0;bottom:18px;padding:0;z-index:3}
+.down{position:absolute;left:50%;bottom:52px;margin-left:-26px;z-index:3;width:52px;height:52px;border-radius:50%;border:2px solid #ffffff99;background:#ffffff1f;color:#fff;cursor:pointer;display:grid;place-items:center;animation:bob 1.6s ease-in-out infinite}
+.down svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes bob{50%{transform:translateY(9px)}}
+/* home category mosaic */
+.mosaic{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mc{position:relative;display:block;overflow:hidden;border-radius:24px;aspect-ratio:1;color:#fff;text-decoration:none;isolation:isolate;background:linear-gradient(135deg,var(--deep),#176069);transition:transform .25s}
+.mc.big{grid-column:1/-1;aspect-ratio:16/10}
+.mc:hover{transform:translateY(-4px)}
+.mc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.mc::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,#071d20ee,#071d2033 60%,transparent);z-index:-1}
+.mc .ico{position:absolute;top:12px;left:12px;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:22px;box-shadow:0 4px 12px #0005;transform:rotate(-8deg)}
+.mc .ov{position:absolute;left:0;right:0;bottom:0;padding:16px}
+.mc h3{color:#fff;font-size:22px;line-height:1.1}.mc.big h3{font-size:32px}
+@media(min-width:800px){.mosaic{grid-template-columns:repeat(4,1fr)}.mc.big{grid-column:span 2;aspect-ratio:2/1}}
+/* shop: category rail + compact cards */
+.shead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.shead h1{font-size:clamp(34px,8vw,54px)}.shead span{color:var(--muted);font-size:14px;white-space:nowrap}
+.rail{display:flex;gap:16px;overflow-x:auto;padding:6px 20px 14px;margin:0 -20px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rl{flex:0 0 78px;text-align:center;text-decoration:none;font-size:12px;line-height:1.25;color:var(--ink)}
+.rl i{display:grid;place-items:center;width:70px;height:70px;border-radius:50%;margin:0 auto 7px;background:var(--soft);font-style:normal;font-size:28px;overflow:hidden;border:3px solid #fff;outline:2px solid transparent;transition:outline-color .2s,transform .2s}
+.rl img{width:100%;height:100%;object-fit:cover}
+.rl.on i{outline-color:var(--lime-d)}.rl:hover i{transform:translateY(-2px)}
+.rl.on span{font-weight:600}
+.subtabs{display:flex;gap:20px;overflow-x:auto;border-bottom:1px solid var(--line);margin:4px 0 10px;scrollbar-width:none}
+.subtabs a{white-space:nowrap;padding:10px 0;text-decoration:none;color:var(--muted);font-size:15px;border-bottom:2px solid transparent}
+.subtabs a.on{color:var(--ink);border-color:var(--lime-d);font-weight:500}
+.sbox{margin:14px 0 22px;max-width:none}
+.sbox input{border-radius:14px;background:var(--soft);border-color:transparent}
+.pgrid{grid-template-columns:repeat(2,1fr);gap:26px 14px}
+@media(min-width:760px){.pgrid{grid-template-columns:repeat(3,1fr);gap:34px 20px}}
+@media(min-width:1000px){.pgrid{grid-template-columns:repeat(4,1fr)}}
+.pc{background:none;box-shadow:none;border-radius:0;overflow:visible}
+.pc:hover{transform:none;box-shadow:none}
+.pc .pimg{aspect-ratio:4/5;border-radius:20px;background:var(--soft);transition:background .2s}
+.pc:hover .pimg{background:#eeeee9}
+.pc .pimg img{object-fit:contain;mix-blend-mode:multiply;padding:8%}
+.pcb{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 2px 0;text-align:left;justify-items:initial}
+.pcb a{text-decoration:none}.pcb b{display:block;font-size:15px;font-weight:500;line-height:1.3}.pcb span{display:block;color:var(--muted);font-size:15px;margin-top:2px}
+.plus{flex:none;width:40px;height:40px;border-radius:50%;background:var(--deep);color:#fff;border:0;font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer;text-decoration:none;transition:transform .15s,background .15s}
+.plus:hover{background:var(--deep2);transform:scale(1.08)}.plus:active{transform:scale(.92)}
+.sold{color:var(--muted);font-size:13px;white-space:nowrap}
+/* the "Made by PIC'S" block with a picture */
+.spaced .wrap{padding-top:96px}
+.panel{min-height:440px;display:grid;align-content:end;text-align:left;background:linear-gradient(135deg,var(--deep),#176069);color:#fff;padding:0}
+.panel::before,.panel::after{display:none}
+.panel .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.panel.img::after{display:block;content:"";position:absolute;inset:0;background:linear-gradient(to top,#071d20ef 6%,#071d2088 50%,#071d2033)}
+.pin{position:relative;z-index:2;padding:30px 26px 38px}
+.panel h2{color:#fff;font-size:clamp(34px,8vw,56px);max-width:10em}
+.panel p{color:#d9ebe6;max-width:28em;margin:12px 0 22px}
+.panel .eyebrow{color:#a9d46a;margin:0 0 10px}
+.panel .btn{background:var(--lime);border-color:var(--lime);color:var(--deep2)}
 </style>
 </head>
 <body>
@@ -360,7 +447,7 @@ function slider(root) {
   if (n < 2) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canHover = window.matchMedia('(hover: hover)').matches;
-  let i = 0, t = null, x0 = null, y0 = 0, over = false;
+  let i = 0, t = null, x0 = null, y0 = 0, over = false, swiped = false;
   const go = k => {
     i = (k + n) % n;
     items.forEach((el, j) => el.classList.toggle('on', j === i));
@@ -376,8 +463,9 @@ function slider(root) {
   root.addEventListener('pointerup', e => {
     if (x0 === null) return;
     const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { go(i + (dx < 0 ? 1 : -1)); play(); }
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { swiped = true; setTimeout(() => swiped = false, 400); go(i + (dx < 0 ? 1 : -1)); play(); }
   });
+  root.addEventListener('click', e => { if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; } }, true);
   root.addEventListener('pointercancel', () => { x0 = null; });
   play();
   sliderStops.push(() => clearInterval(t));
@@ -388,11 +476,15 @@ const dotsHtml = n => n > 1 ? `<div class="dots">${Array.from({ length: n }, (_,
 const band = (cls, inner) => `<section class="band ${cls}"><div class="wrap">${inner}</div></section>`;
 const icon = n => /machine|equip/i.test(n) ? '⚙️' : /laundry|wash|fabric/i.test(n) ? '🧺' : /body|personal|care|skin|hair/i.test(n) ? '🧴' : /construct/i.test(n) ? '🧱' : /home|house|kitchen|bath/i.test(n) ? '🏠' : /pic/i.test(n) ? '✨' : '🧽';
 const palette = ['#c9defc', '#fde0c2', '#c6f1dc', '#e3d4fb', '#fdf1a0', '#fbd0e6', '#bfe7f2', '#e1e8b5'];
+const fcard = o => `<a class="fcard ${o.fit ? 'fit' : ''} ${o.on ? 'on' : ''}" href="${esc(o.href)}" draggable="false">${o.img ? (o.fit ? `<img class="bgb" src="${esc(o.img)}" alt=""><img class="fg" src="${esc(o.img)}" alt="">` : `<img class="bg" src="${esc(o.img)}" alt="">`) : ''}<div class="tin">${o.eyebrow ? `<p class="eyebrow">${esc(o.eyebrow)}</p>` : ''}<h3>${esc(o.title)}</h3>${o.sub ? `<p>${esc(o.sub)}</p>` : ''}<span class="btn">${esc(o.cta)}</span></div></a>`;
+const tall = items => `<div class="tall"><div class="slides">${items.map((o, i) => fcard({ ...o, on: !i })).join('')}</div>${dotsHtml(items.length)}</div>`;
 const pc = p => {
   const none = !p.v.length || p.v.every(v => v.stock < 1), one = p.v.length === 1;
-  return `<article class="pc"><a href="#/product/${esc(p.slug)}"><div class="pimg">${img(p)}${p.v.length ? `<span class="ptag">${p.v.length > 1 ? 'From ' : ''}${naira(minPrice(p))}</span>` : ''}</div></a>
-  <div class="pcb"><a href="#/product/${esc(p.slug)}"><b>${esc(p.name)}</b></a>${p.v.length ? '' : '<span>Unavailable</span>'}
-  ${none ? '<button class="btn" disabled>Out of stock</button>' : one ? `<button class="btn" onclick="quickAdd('${p.id}')">Add to cart</button>` : `<a class="btn alt" style="margin-left:0;width:100%" href="#/product/${esc(p.slug)}">Choose options</a>`}</div></article>`;
+  const act = none ? '<span class="sold">Sold out</span>' : one
+    ? `<button class="plus" onclick="quickAdd('${p.id}')" aria-label="Add ${esc(p.name)} to cart">+</button>`
+    : `<a class="plus" href="#/product/${esc(p.slug)}" aria-label="Choose options for ${esc(p.name)}">›</a>`;
+  return `<article class="pc"><a href="#/product/${esc(p.slug)}"><div class="pimg">${img(p)}</div></a>
+  <div class="pcb"><div><a href="#/product/${esc(p.slug)}"><b>${esc(p.name)}</b></a><span>${p.v.length ? (p.v.length > 1 ? 'From ' : '') + naira(minPrice(p)) : 'Unavailable'}</span></div>${act}</div></article>`;
 };
 function quickAdd(id) {
   const p = prods.find(x => x.id === id), v = p && p.v.find(x => x.stock > 0); if (!v) return;
@@ -416,24 +508,28 @@ function home() {
   const top = cats.filter(c => !c.parent_id);
   const heroes = banners.filter(b => b.placement === 'hero');
   const feats = banners.filter(b => b.placement === 'feature');
+  const pn = banners.find(b => b.placement === 'panel');
   const slide = (b, i) => `<div class="slide ${i ? '' : 'on'}">${b.image_url ? `<img class="bg" src="${esc(b.image_url)}" alt="">` : ''}<div class="st"><h1>${esc(b.headline).replace(/(\S+)$/, '<em>$1</em>')}</h1>${b.subtext ? `<p class="lead">${esc(b.subtext)}</p>` : ''}<div class="cta"><a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Shop now')}</a></div></div></div>`;
   const list = heroes.length ? heroes : [{ headline: 'Your No. 1 cleaning store', subtext: 'Tools, machines and cleaning products for homes, offices and businesses.', button_text: 'Shop now', link: '#/shop' }];
-  const bubbles = [[34,8,0,11],[18,22,3,9],[52,38,1,14],[24,55,5,10],[40,70,2,13],[16,84,6,8],[60,92,4,15]].map(([sz, l, d, t]) => `<span class="bub" style="--s:${sz}px;--l:${l}%;--d:${d}s;--t:${t}s"></span>`).join('');
+  const bubbles = [[34, 8, 0, 11], [18, 22, 3, 9], [52, 38, 1, 14], [24, 55, 5, 10], [40, 70, 2, 13], [16, 84, 6, 8], [60, 92, 4, 15]].map(([sz, l, d, t]) => `<span class="bub" style="--s:${sz}px;--l:${l}%;--d:${d}s;--t:${t}s"></span>`).join('');
   const wave = '<svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 35c200 40 400 40 600 10s420-50 640-20c80 11 160 25 200 30v15H0z" fill="#86c232"/></svg>';
   const words = ['Fresh', 'Spotless', 'Secure payment', 'Machines for hire', 'Restock plans', 'Cleaning kits', 'Simple guides'];
   const mq = `<div class="mq" aria-hidden="true"><div class="mqt">${[0, 1].map(() => words.map(w => `<span>${w}</span>`).join('')).join('')}</div></div>`;
   const hero = `<section class="hero2"><div class="hin" id="hs"><div class="slides">${list.map(slide).join('')}</div><div class="bubbles" aria-hidden="true">${bubbles}</div>${wave}${dotsHtml(list.length)}</div></section>${mq}`;
-  const planRow = plans.length ? band('mint', `${head('Monthly restock', 'Never run out of sparkle', '#/plans', 'See all plans')}<p class="lead">Let’s get to know your cleaning needs. Pick the plan that fits you.</p><div class="swipe">${plans.map(p => `<a class="card" href="#/plans/${tslug(p.customer_type)}"><div class="pimg">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.customer_type.charAt(0))}</div><div class="t"><b>${esc(p.name)}</b><span>${naira(p.price)} / month</span></div></a>`).join('')}</div>`) : '';
-  const kitRow = kits.length ? band('', `${head('Cleaning kits', 'Start with PIC’S', '#/kits', 'See all kits')}<p class="lead">Don’t know where to start? We got you.</p><div class="swipe">${kits.map(kitCard).join('')}</div>`) : '';
-  const catRow = band('', `${head('Shop', 'Pick your clean', '#/shop', 'View all products')}<div class="cc-grid">${top.map(c => `<a class="ccard" href="#/shop/${esc(c.slug)}">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : ''}<span class="ico">${icon(c.name)}</span><div class="ov"><h3>${esc(c.name)}</h3><span>Shop now →</span></div></a>`).join('')}</div>`);
+  const planRow = plans.length ? band('mint', `${head('Monthly restock', 'Never run out of sparkle', '#/plans', 'See all plans')}<p class="lead">Let’s get to know your cleaning needs. Pick the plan that fits you.</p>${tall(plans.map(p => ({ href: '#/plans/' + tslug(p.customer_type), img: p.image_url, fit: true, eyebrow: p.customer_type, title: p.name, sub: naira(p.price) + ' / month', cta: 'View plan' })))}`) : '';
+  const kitRow = kits.length ? band('', `${head('Cleaning kits', 'Start with PIC’S', '#/kits', 'See all kits')}<p class="lead">Don’t know where to start? We got you.</p>${tall(kits.map(k => ({ href: '#/kit/' + k.slug, img: k.image_url, fit: true, eyebrow: 'Cleaning kit', title: k.name, sub: naira(k.price) + (k.instalment_available ? ' · instalments available' : ''), cta: 'View kit' })))}`) : '';
+  const mos = `<div class="mosaic">${top.map((c, i) => `<a class="mc ${i % 3 === 0 ? 'big' : ''}" href="#/shop/${esc(c.slug)}">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : ''}<span class="ico">${icon(c.name)}</span><div class="ov"><h3>${esc(c.name)}</h3></div></a>`).join('')}</div>`;
+  const catRow = band('', `${head('Shop', 'Pick your clean', '#/shop', 'View all products')}${mos}`);
   const cap = b => `<figcaption><h3>${esc(b.headline)}</h3>${b.subtext ? `<p>${esc(b.subtext)}</p>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Explore')}</a></figcaption>`;
   const cmp = b => b.image2_url
     ? `<figure class="cmpwrap"><div class="cmp" style="--p:50%"><img class="cb" src="${esc(b.image2_url)}" alt="After"><img class="ca" src="${esc(b.image_url)}" alt="Before"><span class="tag l">Before</span><span class="tag r">After</span><span class="cl"></span><span class="ch">‹›</span></div>${cap(b)}</figure>`
     : `<figure class="cmpwrap"><div class="cmp static">${b.image_url ? `<img class="cb" src="${esc(b.image_url)}" alt="">` : ''}</div>${cap(b)}</figure>`;
   const featRow = feats.length ? band('mint', `${head('Results', 'Squeaky-clean results')}<p class="lead">Drag the slider to compare before and after.</p><div class="cmp-grid">${feats.map(cmp).join('')}</div>`) : '';
-  const panel = band('', '<div class="panel"><p class="eyebrow">Made by PIC’S</p><h2>Cleaning products we make ourselves</h2><p>Clear instructions for every job.</p><a class="btn" href="#/brand">Explore PIC’S products</a></div>');
+  const hasImg = pn && pn.image_url;
+  const panel = `<section class="band spaced"><div class="wrap"><div class="panel ${hasImg ? 'img' : ''}">${hasImg ? `<img class="bg" src="${esc(pn.image_url)}" alt="">` : ''}<div class="pin"><p class="eyebrow">Made by PIC’S</p><h2>${esc((pn && pn.headline) || 'Cleaning products we make ourselves')}</h2><p>${esc((pn && pn.subtext) || 'Clear instructions for every job.')}</p><a class="btn" href="${esc(safe((pn && pn.link) || '#/brand'))}">${esc((pn && pn.button_text) || 'Explore PIC’S products')}</a></div></div></div></section>`;
   $('#app').innerHTML = `${hero}${planRow}${kitRow}${catRow}${featRow}${panel}`;
   slider($('#hs'));
+  document.querySelectorAll('.tall').forEach(slider);
 }
 
 function shop(slug) {
@@ -446,11 +542,12 @@ function shop(slug) {
     list = prods.filter(p => p.cids.some(i => ids.includes(i)));
   }
   const subs = topCur ? cats.filter(c => c.parent_id === topCur.id) : [];
-  const pill = (href, label, on, bg) => `<a class="pill ${on ? 'on' : ''}" href="${href}" style="background:${bg}">${esc(label)}</a>`;
+  const rl = (href, on, inner, label) => `<a class="rl ${on ? 'on' : ''}" href="${href}"><i>${inner}</i><span>${esc(label)}</span></a>`;
+  const rail = rl('#/shop', !cur, '🛍️', 'All') + top.map(c => rl('#/shop/' + esc(c.slug), topCur && topCur.id === c.id, c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : icon(c.name), c.name)).join('');
   window.__shopList = list;
-  $('#app').innerHTML = `<section class="wrap"><h1 style="text-align:center">${esc(cur ? cur.name : 'Shop')}</h1><br>
-  <div class="pills">${pill('#/shop', 'All Products', !cur, '#15191a;color:#fff')}${top.map((c, i) => pill('#/shop/' + esc(c.slug), c.name, topCur && topCur.id === c.id, palette[i % palette.length])).join('')}</div>
-  ${subs.length ? `<div class="pills sub">${subs.map(c => pill('#/shop/' + esc(c.slug), c.name, cur && cur.id === c.id, '#fff')).join('')}</div>` : ''}
+  $('#app').innerHTML = `<section class="wrap"><div class="shead"><h1>${esc(cur ? cur.name : 'Shop')}</h1><span>${list.length} product${list.length === 1 ? '' : 's'}</span></div>
+  <div class="rail">${rail}</div>
+  ${subs.length ? `<div class="subtabs">${subs.map(c => `<a class="${cur && cur.id === c.id ? 'on' : ''}" href="#/shop/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</div>` : ''}
   <div class="sbox"><input id="q2" type="search" placeholder="Search in this list" oninput="shopFilter()"></div>
   <div class="pgrid" id="pg">${list.map(card).join('')}</div>
   ${list.length ? '' : '<p class="msg">No products here yet. Check back soon.</p>'}</section>`;
@@ -462,8 +559,14 @@ function shopFilter() {
 
 function brand() {
   const list = prods.filter(p => p.is_own_brand);
-  $('#app').innerHTML = `<section class="wrap"><h1 style="text-align:center">PIC’S cleaning products</h1><p class="lead" style="text-align:center">Our own brand, made for tough jobs.</p><br>
+  const pics = banners.filter(b => b.placement === 'brand' && b.image_url);
+  const slides = pics.length ? pics.map((b, i) => `<div class="bs ${i ? '' : 'on'}"><img class="bg" src="${esc(b.image_url)}" alt=""></div>`).join('') : '<div class="bs on"></div>';
+  $('#app').innerHTML = `<section class="bhero" id="bh"><div class="slides">${slides}</div>${dotsHtml(pics.length)}
+    <div class="btxt"><p class="eyebrow">Our own brand</p><h1>PIC’S Cleaning Products</h1><p class="lead">Built for tough stains</p></div>
+    <button class="down" onclick="document.getElementById('bp').scrollIntoView({behavior:'smooth'})" aria-label="Scroll down to the products"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></section>
+  <section class="wrap" id="bp">${head('The range', 'Made by us, for you')}
   ${list.length ? `<div class="pgrid">${list.map(card).join('')}</div>` : '<p class="msg">Our products are being added. Check back soon.</p>'}</section>`;
+  slider($('#bh'));
 }
 
 function product(slug) {
@@ -504,9 +607,9 @@ const kitWorth = k => kitItems(k).reduce((a, i) => a + Number(i.v.price) * i.q, 
 const kitCard = k => `<a class="card" href="#/kit/${esc(k.slug)}"><div class="pimg">${k.image_url ? `<img src="${esc(k.image_url)}" alt="">` : esc(k.name.charAt(0))}</div><div class="t"><b>${esc(k.name)}</b><span>${naira(k.price)}</span></div></a>`;
 
 function kitsPg() {
-  $('#app').innerHTML = `<section class="wrap"><h1>Cleaning starter kits</h1>
-  <p>Start your cleaning journey with PIC. Everything you need, carefully put together in practical cleaning kits.</p><br>
-  ${kits.length ? `<div class="grid">${kits.map(kitCard).join('')}</div>` : '<p class="msg">Our kits are being added. Check back soon.</p>'}</section>`;
+  $('#app').innerHTML = `<section class="wrap"><div class="sh"><p class="eyebrow">Cleaning kits</p><h1>Start your cleaning journey</h1></div>
+  <p class="lead" style="text-align:center">Everything you need to get started, carefully put together in practical cleaning kits.</p><br>
+  ${kits.length ? `<div class="fstack">${kits.map(k => fcard({ href: '#/kit/' + k.slug, img: k.image_url, fit: true, eyebrow: 'Cleaning kit', title: k.name, sub: naira(k.price) + (k.instalment_available ? ' · instalments available' : ''), cta: 'View kit' })).join('')}</div>` : '<p class="msg">Our kits are being added. Check back soon.</p>'}</section>`;
 }
 function kitPg(slug) {
   const k = kits.find(x => x.slug === slug); if (!k) return nf();
@@ -648,9 +751,9 @@ const mImg = m => m.image_url ? `<img src="${esc(m.image_url)}" alt="${esc(m.nam
 const mPrice = m => m.price_per_day != null ? naira(m.price_per_day) + ' / day' : 'Ask for price';
 
 function hiringPg() {
-  $('#app').innerHTML = `<section class="wrap"><h1>Machine hiring</h1>
-  <p>Rent the right cleaning machine for the job. Pick a machine to see how it works, then send a request.</p><br>
-  ${machines.length ? `<div class="grid">${machines.map(m => `<a class="card" href="#/hire/${esc(m.slug)}"><div class="pimg">${mImg(m)}</div><div class="t"><b>${esc(m.name)}</b><span>${mPrice(m)}</span></div></a>`).join('')}</div>` : '<p class="msg">Machines for hire are being added. Check back soon.</p>'}</section>`;
+  $('#app').innerHTML = `<section class="wrap"><div class="sh"><p class="eyebrow">Machine hiring</p><h1>Hire the right machine</h1></div>
+  <p class="lead" style="text-align:center">Pick a machine to see how it works, then send a request.</p><br>
+  ${machines.length ? `<div class="fstack">${machines.map(m => fcard({ href: '#/hire/' + m.slug, img: m.image_url, eyebrow: 'For hire', title: m.name, sub: mPrice(m), cta: 'Request this machine' })).join('')}</div>` : '<p class="msg">Machines for hire are being added. Check back soon.</p>'}</section>`;
 }
 function hirePg(slug) {
   const m = machines.find(x => x.slug === slug); if (!m) return nf();
@@ -683,9 +786,9 @@ async function sendHire(e, id) {
 }
 
 function blogPg() {
-  $('#app').innerHTML = `<section class="wrap"><h1>Cleaning guides</h1>
-  <p>Simple how-to guides from the PIC’S team.</p><br>
-  ${posts.length ? `<div class="grid">${posts.map(p => `<a class="card" href="#/blog/${esc(p.slug)}"><div class="pimg">${p.image_url ? `<img src="${esc(p.image_url)}" alt="">` : esc(p.title.charAt(0))}</div><div class="t"><b>${esc(p.title)}</b><span>${esc(p.summary || '')}</span></div></a>`).join('')}</div>` : '<p class="msg">Guides are coming soon.</p>'}</section>`;
+  $('#app').innerHTML = `<section class="wrap"><div class="sh"><p class="eyebrow">Blog</p><h1>Cleaning guides</h1></div>
+  <p class="lead" style="text-align:center">Simple how-to guides from the PIC’S team.</p><br>
+  ${posts.length ? `<div class="fstack">${posts.map(p => fcard({ href: '#/blog/' + p.slug, img: p.image_url, eyebrow: 'Guide', title: p.title, sub: p.summary || '', cta: 'Read guide' })).join('')}</div>` : '<p class="msg">Guides are coming soon.</p>'}</section>`;
 }
 function postPg(slug) {
   const p = posts.find(x => x.slug === slug); if (!p) return nf();
@@ -764,7 +867,7 @@ function reveal() {
   if (io) io.disconnect();
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
   io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .1, rootMargin: '0px 0px -30px 0px' });
-  document.querySelectorAll('.band .wrap > *, .pc, .ccard, .cmpwrap').forEach(el => { el.classList.add('rv'); io.observe(el); });
+  document.querySelectorAll('.band .wrap > *, .pc, .mc, .fstack .fcard, .cmpwrap, #bp > *').forEach(el => { el.classList.add('rv'); io.observe(el); });
 }
 function route() {
   stopSliders(); closeMenu();
