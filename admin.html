@@ -23,6 +23,10 @@ input,textarea,select{font:16px system-ui;padding:10px;border:1.5px solid var(--
 .checks{display:grid;gap:4px}.checks label{font-weight:400;display:flex;gap:8px;align-items:center}
 .checks input,.own input{width:auto}
 .vr{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px}
+.vr input{padding:12px 8px}
+.vr.ed{grid-template-columns:1.2fr 1.3fr .9fr auto;align-items:center}
+.va-l{font-size:13px;font-weight:400;display:flex;gap:5px;align-items:center;white-space:nowrap}.va-l input{width:auto;min-height:0}
+.pths{display:flex;gap:14px;flex-wrap:wrap}.pth{display:grid;gap:6px;justify-items:center;font-size:12px}.pth img{width:92px;height:92px;object-fit:cover;border-radius:12px}
 .msg{padding:10px 12px;border-radius:10px;background:var(--mist)}.msg.err{background:#fde8e6;color:var(--warn)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 small{color:#587077}
@@ -71,7 +75,7 @@ async function login(e) {
   start();
 }
 async function out() { await sb.auth.signOut(); say(''); loginView(); }
-function tab(t) { say(''); editPost = null; t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : t === 'r' ? plansView() : t === 'b' ? blogView() : t === 'n' ? bannersView() : t === 'i' ? picsView() : ordersView(); }
+function tab(t) { say(''); editPost = null; editProd = null; t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : t === 'r' ? plansView() : t === 'b' ? blogView() : t === 'n' ? bannersView() : t === 'i' ? picsView() : ordersView(); }
 
 const TYPES = ['Household', 'Cleaning Agency', 'Hotel', 'Hospital', 'Office', 'School', 'Restaurant', 'Other'];
 async function plansView() {
@@ -314,69 +318,111 @@ async function kitPrice(id, pr) {
   kitsView();
 }
 
+let editProd = null;
+async function startEditProd(id) {
+  const { data, error } = await sb.from('products').select('*,product_variants(*),product_images(*),product_categories(category_id)').eq('id', id).single();
+  if (error) return say(error.message, 1);
+  editProd = data; await productsView(); window.scrollTo(0, 0);
+}
+function cancelEditProd() { editProd = null; productsView(); }
+async function reloadEdit() { if (editProd) { const { data } = await sb.from('products').select('*,product_variants(*),product_images(*),product_categories(category_id)').eq('id', editProd.id).single(); editProd = data; } await productsView(); }
+async function delImg(id) {
+  if (!confirm('Remove this photo from the product?')) return;
+  const { error } = await sb.from('product_images').delete().eq('id', id);
+  if (error) return say(error.message, 1);
+  await reloadEdit(); say('Photo removed.');
+}
+async function mainImg(id) {
+  const min = Math.min(0, ...editProd.product_images.map(i => i.sort_order));
+  const { error } = await sb.from('product_images').update({ sort_order: min - 1 }).eq('id', id);
+  if (error) return say(error.message, 1);
+  await reloadEdit(); say('Main photo changed.');
+}
+const vrow = v => `<div class="vr ${v ? 'ed' : ''}" data-id="${v ? v.id : ''}"><input class="vn" placeholder="Name (e.g. Small)" value="${esc(v ? v.name : '')}"><input class="vp" type="number" min="0" step="any" placeholder="Price ₦" value="${v ? v.price : ''}"><input class="vs" type="number" min="0" placeholder="Stock" value="${v ? v.stock : ''}">${v ? `<label class="va-l"><input type="checkbox" class="va" ${v.is_active ? 'checked' : ''}> Show</label>` : ''}</div>`;
+
 async function productsView() {
   const [c, p] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
-    sb.from('products').select('id,name,is_active,is_own_brand,product_variants(id,name,price,stock,sort_order),product_images(url)').order('created_at', { ascending: false })
+    sb.from('products').select('id,name,is_active,is_own_brand,product_variants(id,name,price,stock,sort_order,is_active),product_images(url,sort_order)').order('created_at', { ascending: false })
   ]);
   if (c.error || p.error) return say((c.error || p.error).message, 1);
   cats = c.data;
+  const e = editProd;
+  const mine = e ? e.product_categories.map(x => x.category_id) : [];
   const top = cats.filter(x => !x.parent_id);
   const opts = top.flatMap(t => [t, ...cats.filter(x => x.parent_id === t.id).map(s => ({ ...s, name: '— ' + s.name }))]);
-  $('#v').innerHTML = `<h2>Add a product</h2><form class="box" onsubmit="addProduct(event)">
-    <label>Product name<input id="pn" required></label>
-    <label>Description<textarea id="pd" rows="2"></textarea></label>
-    <label>How to use<textarea id="ph" rows="2"></textarea></label>
-    <label>Do not use it for<textarea id="pnf" rows="2"></textarea></label>
-    <label class="own" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="po"> PIC’S own brand product</label>
-    <b>Categories</b><div class="checks">${opts.map(o => `<label><input type="checkbox" class="cb" value="${o.id}"> ${esc(o.name)}</label>`).join('')}</div>
-    <b>Sizes / types and prices</b><div id="vrs"></div>
+  const imgs = e ? e.product_images.slice().sort((a, b) => a.sort_order - b.sort_order) : [];
+  $('#v').innerHTML = `<h2>${e ? 'Edit product' : 'Add a product'}</h2><form class="box" onsubmit="saveProduct(event)">
+    <label>Product name<input id="pn" required value="${esc(e ? e.name : '')}"></label>
+    <label>Description<textarea id="pd" rows="3">${esc(e ? e.description : '')}</textarea></label>
+    <label>How to use<textarea id="ph" rows="3">${esc(e ? e.how_to_use : '')}</textarea></label>
+    <label>Do not use it for<textarea id="pnf" rows="2">${esc(e ? e.not_for : '')}</textarea></label>
+    <label class="own" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="po" ${e && e.is_own_brand ? 'checked' : ''}> PIC’S own brand product</label>
+    <b>Categories</b><div class="checks">${opts.map(o => `<label><input type="checkbox" class="cb" value="${o.id}" ${mine.includes(o.id) ? 'checked' : ''}> ${esc(o.name)}</label>`).join('')}</div>
+    <b>Sizes / types and prices</b><div id="vrs">${e ? e.product_variants.slice().sort((a, b) => a.sort_order - b.sort_order).map(vrow).join('') : ''}</div>
     <button type="button" class="btn alt sm" onclick="addRow()">+ Add another size or type</button>
-    <label>Photo<input id="pf" type="file" accept="image/*"></label>
-    <button class="btn" type="submit">Save product</button></form>
-  <h2>Your products</h2>${p.data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.product_images[0] ? `<img class="th" src="${esc(x.product_images[0].url)}" alt="">` : ''}<div><b>${esc(x.name)}</b>${x.is_own_brand ? ' <small>(PIC’S)</small>' : ''}<br><small>${x.is_active ? 'Visible' : 'Hidden'}</small></div></div>
-    <button class="btn alt sm" onclick="toggle('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div>
-    ${x.product_variants.slice().sort((a, b) => a.sort_order - b.sort_order).map(v => `<div class="row" style="margin-top:6px"><span>${esc(v.name)} · ${naira(v.price)} · stock ${v.stock}</span><button class="btn alt sm" onclick="editV('${v.id}',${v.price},${v.stock})">Edit</button></div>`).join('')}</div>`).join('') || '<p>No products yet.</p>'}`;
-  addRow();
+    ${imgs.length ? `<b>Photos</b><div class="pths">${imgs.map((im, i) => `<div class="pth"><img src="${esc(im.url)}" alt="">${i === 0 ? '<small>Main photo</small>' : `<button type="button" class="btn alt sm" onclick="mainImg('${im.id}')">Make main</button>`}<button type="button" class="btn alt sm" onclick="delImg('${im.id}')">Remove</button></div>`).join('')}</div>` : ''}
+    <label>${e ? 'Add photos (the first one you pick becomes the main photo)' : 'Photos (the first one is the main photo)'}<input id="pf" type="file" accept="image/*" multiple></label>
+    <div class="row" style="justify-content:flex-start"><button class="btn" type="submit">${e ? 'Save changes' : 'Save product'}</button>${e ? '<button type="button" class="btn alt" onclick="cancelEditProd()">Cancel</button>' : ''}</div></form>
+  <h2>Your products</h2>${p.data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.product_images.length ? `<img class="th" src="${esc(x.product_images.slice().sort((a, b) => a.sort_order - b.sort_order)[0].url)}" alt="">` : ''}<div><b>${esc(x.name)}</b>${x.is_own_brand ? ' <small>(PIC’S)</small>' : ''}<br><small>${x.is_active ? 'Visible' : 'Hidden'}</small></div></div>
+    <div><button class="btn alt sm" onclick="startEditProd('${x.id}')">Edit</button> <button class="btn alt sm" onclick="toggle('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div></div>
+    ${x.product_variants.slice().sort((a, b) => a.sort_order - b.sort_order).map(v => `<div class="row" style="margin-top:6px"><span>${esc(v.name)} · ${naira(v.price)} · stock ${v.stock}${v.is_active ? '' : ' · hidden'}</span><button class="btn alt sm" onclick="editV('${v.id}',${v.price},${v.stock})">Quick edit</button></div>`).join('')}</div>`).join('') || '<p>No products yet.</p>'}`;
+  if (!e) addRow();
 }
 function addRow() {
-  const d = document.createElement('div'); d.className = 'vr';
+  const d = document.createElement('div'); d.className = 'vr'; d.dataset.id = '';
   d.innerHTML = '<input class="vn" placeholder="Name (e.g. Small)"><input class="vp" type="number" min="0" step="any" placeholder="Price ₦"><input class="vs" type="number" min="0" placeholder="Stock">';
   $('#vrs').appendChild(d);
 }
-async function addProduct(e) {
-  e.preventDefault();
-  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+async function saveProduct(ev) {
+  ev.preventDefault();
+  const btn = ev.target.querySelector('button[type=submit]'); btn.disabled = true; say('Saving…');
   try {
     const name = $('#pn').value.trim();
-    const vs = [...document.querySelectorAll('.vr')].filter(r => r.querySelector('.vp').value !== '').map((r, i) => ({
-      name: r.querySelector('.vn').value.trim() || name, price: Number(r.querySelector('.vp').value),
-      stock: Number(r.querySelector('.vs').value || 0), sort_order: i + 1
-    }));
-    if (!vs.length) throw new Error('Add at least one price.');
-    const ins = s => sb.from('products').insert({
-      name, slug: s, description: $('#pd').value.trim() || null, how_to_use: $('#ph').value.trim() || null,
+    const rows = [...document.querySelectorAll('#vrs .vr')].map((r, i) => ({
+      id: r.dataset.id, name: r.querySelector('.vn').value.trim() || name, price: r.querySelector('.vp').value,
+      stock: r.querySelector('.vs').value, active: r.querySelector('.va') ? r.querySelector('.va').checked : true, sort_order: i + 1
+    })).filter(r => r.id || r.price !== '');
+    if (!rows.some(r => r.price !== '')) throw new Error('Add at least one price.');
+    if (rows.some(r => r.id && r.price === '')) throw new Error('Every size needs a price. Untick Show to hide a size instead.');
+    const fields = {
+      name, description: $('#pd').value.trim() || null, how_to_use: $('#ph').value.trim() || null,
       not_for: $('#pnf').value.trim() || null, is_own_brand: $('#po').checked
-    }).select('id').single();
-    let sl = slug(name) || 'product', r = await ins(sl);
-    if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
-    if (r.error) throw r.error;
-    const id = r.data.id;
-    const cs = [...document.querySelectorAll('.cb:checked')].map(c => ({ product_id: id, category_id: c.value }));
-    if (cs.length) { const x = await sb.from('product_categories').insert(cs); if (x.error) throw x.error; }
-    const v = await sb.from('product_variants').insert(vs.map(x => ({ ...x, product_id: id })));
-    if (v.error) throw v.error;
-    const file = $('#pf').files[0];
-    if (file) {
-      const path = id + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const up = await sb.storage.from('product-images').upload(path, file);
-      if (up.error) throw up.error;
-      const url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
-      const im = await sb.from('product_images').insert({ product_id: id, url });
-      if (im.error) throw im.error;
+    };
+    let id = editProd ? editProd.id : null;
+    if (id) {
+      const u = await sb.from('products').update(fields).eq('id', id); if (u.error) throw u.error;
+    } else {
+      const ins = sl => sb.from('products').insert({ ...fields, slug: sl }).select('id').single();
+      let sl = slug(name) || 'product', r = await ins(sl);
+      if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+      if (r.error) throw r.error;
+      id = r.data.id;
     }
-    await productsView(); say('Product added.');
-  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+    // categories: only add what is new and remove what was unticked
+    const had = editProd ? editProd.product_categories.map(x => x.category_id) : [];
+    const want = [...document.querySelectorAll('.cb:checked')].map(c => c.value);
+    const drop = had.filter(x => !want.includes(x)), add = want.filter(x => !had.includes(x));
+    if (drop.length) { const d = await sb.from('product_categories').delete().eq('product_id', id).in('category_id', drop); if (d.error) throw d.error; }
+    if (add.length) { const x = await sb.from('product_categories').insert(add.map(category_id => ({ product_id: id, category_id }))); if (x.error) throw x.error; }
+    // sizes
+    for (const r of rows) {
+      const body = { name: r.name, price: Number(r.price), stock: Number(r.stock || 0), sort_order: r.sort_order, is_active: r.active };
+      if (r.id) { const u = await sb.from('product_variants').update(body).eq('id', r.id); if (u.error) throw u.error; }
+      else { const i = await sb.from('product_variants').insert({ ...body, product_id: id }); if (i.error) throw i.error; }
+    }
+    // photos
+    const files = [...$('#pf').files];
+    if (files.length) {
+      const base = (editProd ? Math.min(0, ...editProd.product_images.map(i => i.sort_order)) : 0) - (editProd ? files.length : 0);
+      for (let k = 0; k < files.length; k++) {
+        const url = await uploadImg(files[k], id);
+        const im = await sb.from('product_images').insert({ product_id: id, url, sort_order: base + k });
+        if (im.error) throw im.error;
+      }
+    }
+    const was = !!editProd; editProd = null; await productsView(); say(was ? 'Changes saved.' : 'Product added.');
+  } catch (er) { say(er.message || String(er), 1); btn.disabled = false; }
 }
 async function toggle(id, cur) {
   const { error } = await sb.from('products').update({ is_active: !cur }).eq('id', id);
