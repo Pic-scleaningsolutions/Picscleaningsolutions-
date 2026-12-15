@@ -358,6 +358,10 @@ footer{background:var(--deep2);color:#fff}
 .brand{gap:10px}
 .brand .bn{font-size:16px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
 .flogo{display:flex!important;align-items:center;gap:12px;font-size:26px!important;letter-spacing:.03em;font-family:'DM Sans',sans-serif!important;font-weight:700!important}
+/* footer help + contact */
+#fhelp{grid-column:1/-1}
+.fin span.l{display:block;color:#a9c5bf;font-size:15px;padding:4px 0}
+@media(min-width:760px){.fin{grid-template-columns:2fr 1fr 1fr 1.3fr}#fhelp{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -381,7 +385,7 @@ footer{background:var(--deep2);color:#fff}
     <div><a class="logo flogo" href="#/"><span class="lg"><i class="lgi"></i></span>PIC’S SOLUTIONS</a><p>Cleaning products, machines and simple guides for every space.</p></div>
     <div><b>Shop</b><a href="#/shop">All products</a><a href="#/kits">Cleaning kits</a><a href="#/plans">Restock plans</a><a href="#/brand">PIC’S products</a></div>
     <div><b>More</b><a href="#/blog">Cleaning guides</a><a href="#/hiring">Machine hiring</a><a href="#/sell">Sell on PIC</a><a href="#/signin" class="js-auth">Sign in</a></div>
-  </div>
+  <div id="fhelp"></div></div>
   <p class="legal">© PIC’S Solutions · Secure payments by Paystack</p>
 </footer>
 <button id="top" class="fab up" hidden onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button>
@@ -404,7 +408,7 @@ try {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const naira = n => '₦' + Number(n).toLocaleString('en-NG');
-let cats = [], prods = [], kits = [], machines = [], posts = [], plans = [], banners = [], user = null, curP, curV = 0, qty = 1;
+let cats = [], prods = [], kits = [], machines = [], posts = [], plans = [], banners = [], siteSet = {}, pageList = [], feeMap = {}, user = null, curP, curV = 0, qty = 1;
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('cart') || '[]'); } catch (e) {}
 
@@ -425,14 +429,17 @@ const sec = (h, t, open) => t ? `<details class="sec" ${open ? 'open' : ''}><sum
 const nf = () => $('#app').innerHTML = '<section class="wrap"><h1>Page not found</h1><p><a href="#/shop">Go to the shop</a></p></section>';
 
 async function load() {
-  const [c, p, k, m, po, rp, bn] = await Promise.all([
+  const [c, p, k, m, po, rp, bn, ss, pg, df] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
     sb.from('products').select('id,name,slug,description,how_to_use,not_for,is_own_brand,product_variants(id,name,price,stock,is_active,sort_order),product_images(url,sort_order),product_categories(category_id)').eq('is_active', true).order('name'),
     sb.from('kits').select('*,kit_items(quantity,variant_id)').eq('is_active', true).order('sort_order'),
     sb.from('rental_machines').select('*').eq('is_active', true).order('name'),
     sb.from('posts').select('*').eq('is_published', true).order('created_at', { ascending: false }),
     sb.from('restock_plans').select('*,restock_plan_items(quantity,variant_id)').eq('is_active', true).order('sort_order'),
-    sb.from('banners').select('*').eq('is_active', true).order('sort_order')
+    sb.from('banners').select('*').eq('is_active', true).order('sort_order'),
+    sb.from('site_settings').select('*'),
+    sb.from('pages').select('id,slug,title,body,sort_order').eq('is_published', true).order('sort_order'),
+    sb.from('delivery_fees').select('*')
   ]);
   if (c.error || p.error) throw (c.error || p.error);
   kits = k.error ? [] : k.data;
@@ -440,6 +447,9 @@ async function load() {
   posts = po.error ? [] : po.data;
   plans = rp.error ? [] : rp.data;
   banners = bn.error ? [] : bn.data;
+  siteSet = {}; (ss.error ? [] : ss.data).forEach(r => siteSet[r.key] = r.value);
+  pageList = pg.error ? [] : pg.data;
+  feeMap = {}; (df.error ? [] : df.data).forEach(r => feeMap[r.state] = r.fee);
   cats = c.data;
   prods = p.data.map(x => ({
     ...x,
@@ -651,7 +661,8 @@ function cartPg() {
   ${cart.map(i => `<div class="line"><div><b>${esc(i.name)}</b><br><span>${naira(i.price)} each</span></div>
     <div class="row"><button class="qb" onclick="chg('${i.id}',-1)" aria-label="Fewer">−</button><b>${i.qty}</b><button class="qb" onclick="chg('${i.id}',1)" aria-label="More">+</button>
     <button class="chip" onclick="rm('${i.id}')">Remove</button></div></div>`).join('')}
-  <div class="total"><span>Total</span><span>${naira(cartTotal())}</span></div>
+  <div class="total"><span>Subtotal</span><span>${naira(cartTotal())}</span></div>
+  <p class="lead" style="font-size:14px">Delivery is worked out at checkout.</p>
   <a class="btn" href="#/checkout">Checkout</a>` : '<p class="msg">Your cart is empty. <a href="#/shop">Start shopping</a></p>'}</section>`;
 }
 function chg(id, d) {
@@ -660,27 +671,44 @@ function chg(id, d) {
 }
 function rm(id) { cart = cart.filter(i => i.id !== id); saveCart(); cartPg(); }
 
+const STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT (Abuja)', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
+const deliveryFee = (state, subtotal) => {
+  const free = Number(siteSet.free_delivery_above || 0);
+  if (free > 0 && subtotal >= free) return 0;
+  if (state && feeMap[state] != null) return Number(feeMap[state]);
+  return Number(siteSet.default_delivery_fee || 0);
+};
 function checkout() {
   syncCart();
   if (!cart.length) { location.hash = '#/cart'; return; }
   if (!user) { location.hash = '#/signin'; toast('Sign in to check out'); return; }
-  $('#app').innerHTML = `<section class="wrap"><h1>Checkout</h1><p>Total: <b>${naira(cartTotal())}</b></p><br>
+  $('#app').innerHTML = `<section class="wrap"><h1>Checkout</h1><br>
   <form onsubmit="place(event)">
     <label>Full name<input name="n" required autocomplete="name"></label>
     <label>Phone number<input name="ph" type="tel" required autocomplete="tel"></label>
     <label>Delivery address<textarea name="ad" rows="3" required autocomplete="street-address"></textarea></label>
     <label>City<input name="ci" required></label>
-    <label>State<input name="st" required></label>
-    <div id="err"></div><button class="btn" id="pl">Place order</button>
+    <label>State<select name="st" required onchange="updFee()"><option value="">Choose your state</option>${STATES.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+    ${siteSet.delivery_note ? `<p class="msg">${esc(siteSet.delivery_note)}</p>` : ''}
+    <div id="sum"></div>
+    <div id="err"></div><button class="btn" id="pl">Place order and pay</button>
   </form></section>`;
+  updFee();
+}
+function updFee() {
+  const st = document.querySelector('[name=st]').value, sub = cartTotal(), fee = st ? deliveryFee(st, sub) : 0;
+  $('#sum').innerHTML = `<div class="line"><span>Subtotal</span><span>${naira(sub)}</span></div>
+  <div class="line"><span>Delivery</span><span>${st ? (fee ? naira(fee) : 'Free') : 'Choose your state'}</span></div>
+  <div class="total"><span>Total</span><span>${naira(sub + fee)}</span></div>`;
 }
 async function place(e) {
   e.preventDefault();
   const f = e.target, b = $('#pl'); b.disabled = true; $('#err').innerHTML = '';
+  const fee = deliveryFee(f.st.value, cartTotal());
   try {
     const { data: o, error } = await sb.from('orders').insert({
       user_id: user.id, customer_name: f.n.value.trim(), phone: f.ph.value.trim(),
-      address: f.ad.value.trim(), city: f.ci.value.trim(), state: f.st.value.trim(), total: cartTotal()
+      address: f.ad.value.trim(), city: f.ci.value.trim(), state: f.st.value, delivery_fee: fee, total: cartTotal() + fee
     }).select('id').single();
     if (error) throw error;
     const items = cart.map(i => ({ order_id: o.id, variant_id: i.kit ? null : i.id, kit_id: i.kit ? i.id : null, name: i.name, unit_price: i.price, quantity: i.qty }));
@@ -694,7 +722,7 @@ async function place(e) {
   }
 }
 
-const PAY_FN = 'bright-responder'; // the function's name in its Supabase URL
+const PAY_FN = C.PAY_FN || 'bright-responder'; // the payment function's name in its Supabase address (can be set in config.js)
 async function callPay(body) {
   const r = await sb.functions.invoke(PAY_FN, { body });
   if (r.error) {
@@ -848,6 +876,24 @@ async function sendPlan(e, id) {
   f.outerHTML = '<p class="msg">Thank you. You are on the plan. We will contact you on your phone to confirm and send friendly reminders.</p>';
 }
 
+const rich = t => String(t || '').split(/\n{2,}/).map(x => x.startsWith('## ') ? `<h3 style="margin-top:22px">${esc(x.slice(3))}</h3>` : `<p style="white-space:pre-line">${esc(x)}</p>`).join('');
+function pagePg(slug) {
+  const p = pageList.find(x => x.slug === slug); if (!p) return nf();
+  $('#app').innerHTML = `<section class="wrap" style="max-width:720px"><a class="back" href="#/">Home</a><h1 style="margin-top:8px">${esc(p.title)}</h1><br>${rich(p.body)}</section>`;
+}
+function renderFooter() {
+  const m = siteSet, el = $('#fhelp'); if (!el) return;
+  const links = pageList.map(p => `<a href="#/page/${esc(p.slug)}">${esc(p.title)}</a>`).join('');
+  const lines = [];
+  if (m.phone) lines.push(`<a href="tel:${esc(m.phone.replace(/\s+/g, ''))}">${esc(m.phone)}</a>`);
+  if (m.email) lines.push(`<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>`);
+  if (m.address) lines.push(`<span class="l">${esc(m.address)}</span>`);
+  if (m.hours) lines.push(`<span class="l">${esc(m.hours)}</span>`);
+  if (m.instagram) lines.push(`<a href="${esc(safe(m.instagram))}" target="_blank" rel="noopener">Instagram</a>`);
+  if (m.facebook) lines.push(`<a href="${esc(safe(m.facebook))}" target="_blank" rel="noopener">Facebook</a>`);
+  el.innerHTML = (links ? `<b>Help</b>${links}` : '') + (lines.length ? `<b style="margin-top:16px">Contact us</b>${lines.join('')}` : '');
+}
+
 function soon(name) {
   $('#app').innerHTML = `<section class="wrap"><h1>${esc(name)}</h1><p class="msg">This page is coming soon.</p></section>`;
 }
@@ -879,7 +925,7 @@ function route() {
   stopSliders(); closeMenu();
   if (!cats.length && !prods.length && window.__loadErr) return;
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
-  const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), plans: () => plansPg(b), brand, search: searchPg, cart: cartPg, checkout, signin,
+  const m = { '': home, shop: () => shop(b), product: () => product(b), kits: kitsPg, kit: () => kitPg(b), page: () => pagePg(b), plans: () => plansPg(b), brand, search: searchPg, cart: cartPg, checkout, signin,
     blog: () => b ? postPg(b) : blogPg(), hiring: hiringPg, hire: () => hirePg(b), sell: () => soon('Sell on PIC') };
   (m[a] || home)();
   reveal();
@@ -893,6 +939,7 @@ function setUser(u) { user = u; document.querySelectorAll('.js-auth').forEach(a 
     const { data } = await sb.auth.getSession(); setUser(data.session ? data.session.user : null);
     sb.auth.onAuthStateChange((_e, s) => setUser(s ? s.user : null));
     await load();
+    renderFooter();
   } catch (er) {
     window.__loadErr = true;
     $('#app').innerHTML = `<section class="wrap"><h1>Could not load the store</h1><p class="msg err">${esc(er.message || er)}</p><p>Check that config.js has the right Supabase URL and key.</p></section>`;
