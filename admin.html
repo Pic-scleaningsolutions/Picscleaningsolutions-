@@ -27,6 +27,7 @@ input,textarea,select{font:16px system-ui;padding:10px;border:1.5px solid var(--
 .vr.ed{grid-template-columns:1.2fr 1.3fr .9fr auto;align-items:center}
 .va-l{font-size:13px;font-weight:400;display:flex;gap:5px;align-items:center;white-space:nowrap}.va-l input{width:auto;min-height:0}
 .pths{display:flex;gap:14px;flex-wrap:wrap}.pth{display:grid;gap:6px;justify-items:center;font-size:12px}.pth img{width:92px;height:92px;object-fit:cover;border-radius:12px}
+.sfees{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sfees label{font-weight:400;font-size:13px}
 .msg{padding:10px 12px;border-radius:10px;background:var(--mist)}.msg.err{background:#fde8e6;color:var(--warn)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 small{color:#587077}
@@ -58,7 +59,7 @@ async function start() {
   const { data: ok, error } = await sb.rpc('is_admin');
   $('#so').hidden = false;
   if (error || !ok) { $('#app').innerHTML = '<p class="msg err">This account is not an admin.</p>'; return; }
-  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('r')">Plans</button><button class="btn alt" onclick="tab('b')">Blog</button><button class="btn alt" onclick="tab('n')">Banners</button><button class="btn alt" onclick="tab('i')">Photos</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
+  $('#app').innerHTML = `<div class="tabs"><button class="btn" onclick="tab('p')">Products</button><button class="btn alt" onclick="tab('c')">Categories</button><button class="btn alt" onclick="tab('k')">Kits</button><button class="btn alt" onclick="tab('h')">Hire</button><button class="btn alt" onclick="tab('r')">Plans</button><button class="btn alt" onclick="tab('b')">Blog</button><button class="btn alt" onclick="tab('n')">Banners</button><button class="btn alt" onclick="tab('i')">Photos</button><button class="btn alt" onclick="tab('g')">Pages</button><button class="btn alt" onclick="tab('s')">Settings</button><button class="btn alt" onclick="tab('o')">Orders</button></div><div id="v"></div>`;
   tab('p');
 }
 function loginView() {
@@ -75,9 +76,10 @@ async function login(e) {
   start();
 }
 async function out() { await sb.auth.signOut(); say(''); loginView(); }
-function tab(t) { say(''); editPost = null; editProd = null; t === 'p' ? productsView() : t === 'k' ? kitsView() : t === 'h' ? hireView() : t === 'r' ? plansView() : t === 'b' ? blogView() : t === 'n' ? bannersView() : t === 'i' ? picsView() : ordersView(); }
+function tab(t) { say(''); editPost = editProd = editKit = editPlan = editMachine = editCat = editPage = null; ({ p: productsView, c: catsView, k: kitsView, h: hireView, r: plansView, b: blogView, n: bannersView, i: picsView, s: settingsView, g: pagesView }[t] || ordersView)(); }
 
 const TYPES = ['Household', 'Cleaning Agency', 'Hotel', 'Hospital', 'Office', 'School', 'Restaurant', 'Other'];
+let editPlan = null;
 async function plansView() {
   const [pv, pl, su] = await Promise.all([
     sb.from('product_variants').select('id,name,products(name)').order('name'),
@@ -91,42 +93,43 @@ async function plansView() {
     return `<option value="${v.id}">${esc(n)}</option>`;
   }).join('');
   const sts = ['new', 'active', 'paused', 'cancelled'];
-  $('#v').innerHTML = `<h2>Create a restock plan</h2><form class="box" onsubmit="addPlan(event)">
-    <label>Customer type<select id="rt">${TYPES.map(t => `<option>${t}</option>`).join('')}</select></label>
-    <label>Plan name<input id="rn" placeholder="e.g. Household Monthly Plan" required></label>
-    <label>Monthly price (₦)<input id="rp" type="number" min="0" step="any" required></label>
-    <label>Description<textarea id="rd" rows="2"></textarea></label>
-    <label>Position (1 = first)<input id="ro" type="number" min="0" value="1"></label>
-    <b>Products included each month</b><div id="ris"></div>
+  const e = editPlan ? pl.data.find(x => x.id === editPlan) : null;
+  $('#v').innerHTML = `<h2>${e ? 'Edit restock plan' : 'Create a restock plan'}</h2><form class="box" onsubmit="savePlan(event)">
+    <label>Customer type<select id="rt">${TYPES.map(t => `<option ${e && e.customer_type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label>Plan name<input id="rn" placeholder="e.g. Household Monthly Plan" required value="${esc(e ? e.name : '')}"></label>
+    <label>Monthly price (₦)<input id="rp" type="number" min="0" step="any" required value="${e ? e.price : ''}"></label>
+    <label>Description<textarea id="rd" rows="2">${esc(e ? e.description : '')}</textarea></label>
+    <label>Position (1 = first)<input id="ro" type="number" min="0" value="${e ? e.sort_order : 1}"></label>
+    <b>Products included each month</b><div id="ris">${e ? e.restock_plan_items.map(itemRow).join('') : ''}</div>
     <button type="button" class="btn alt sm" onclick="addPlanRow()">+ Add another product</button>
-    <button class="btn" type="submit">Save plan</button></form>
+    <div class="row" style="justify-content:flex-start"><button class="btn" type="submit">${e ? 'Save changes' : 'Save plan'}</button>${e ? '<button type="button" class="btn alt" onclick="editPlan=null;plansView()">Cancel</button>' : ''}</div></form>
   <h2>Your plans</h2>${pl.data.map(x => `<div class="box"><div class="row"><div><b>${esc(x.name)}</b> · ${naira(x.price)} / month<br><small>${esc(x.customer_type)} · ${x.is_active ? 'Visible' : 'Hidden'}</small></div>
-    <div><button class="btn alt sm" onclick="planPrice('${x.id}',${x.price})">Price</button> <button class="btn alt sm" onclick="togglePlan('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div></div>
+    <div><button class="btn alt sm" onclick="startEditPlan('${x.id}')">Edit</button> <button class="btn alt sm" onclick="togglePlan('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button> <button class="btn alt sm" onclick="delPlan('${x.id}')">Delete</button></div></div>
     <ul>${x.restock_plan_items.map(i => `<li>${esc(names[i.variant_id] || 'Unknown')} × ${i.quantity}</li>`).join('')}</ul></div>`).join('') || '<p>No plans yet.</p>'}
   <h2>Subscribers</h2>${su.data.map(s => `<div class="box"><div class="row"><b>${esc(s.customer_name)} · ${esc(s.phone)}</b>
     <select style="width:auto" onchange="signupStatus('${s.id}',this.value)">${sts.map(t => `<option ${t === s.status ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     ${esc(s.restock_plans ? s.restock_plans.name : 'Plan')} · ${esc(s.frequency)}<br><small>${new Date(s.created_at).toLocaleString()}${s.notes ? ' · ' + esc(s.notes) : ''}</small></div>`).join('') || '<p>No subscribers yet.</p>'}`;
-  addPlanRow();
+  if (!e) addPlanRow();
 }
-function addPlanRow() {
-  const d = document.createElement('div'); d.className = 'vr'; d.style.gridTemplateColumns = '3fr 1fr';
-  d.innerHTML = `<select class="ks">${vopts}</select><input class="kq" type="number" min="1" value="1">`;
-  $('#ris').appendChild(d);
-}
-async function addPlan(e) {
-  e.preventDefault();
-  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+function addPlanRow() { $('#ris').insertAdjacentHTML('beforeend', itemRow()); }
+function startEditPlan(id) { editPlan = id; plansView(); window.scrollTo(0, 0); }
+async function savePlan(ev) {
+  ev.preventDefault();
+  const b = ev.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
   try {
     const items = [...document.querySelectorAll('#ris .vr')].map(r => ({ variant_id: r.querySelector('.ks').value, quantity: Number(r.querySelector('.kq').value) || 1 })).filter(i => i.variant_id);
     if (!items.length) throw new Error('Add at least one product.');
-    const r = await sb.from('restock_plans').insert({
-      customer_type: $('#rt').value, name: $('#rn').value.trim(), price: Number($('#rp').value),
-      description: $('#rd').value.trim() || null, sort_order: Number($('#ro').value || 0)
-    }).select('id').single();
-    if (r.error) throw r.error;
-    const x = await sb.from('restock_plan_items').insert(items.map(i => ({ ...i, plan_id: r.data.id })));
-    if (x.error) throw x.error;
-    await plansView(); say('Plan saved.');
+    const fields = { customer_type: $('#rt').value, name: $('#rn').value.trim(), price: Number($('#rp').value), description: $('#rd').value.trim() || null, sort_order: Number($('#ro').value || 0) };
+    let id = editPlan;
+    if (id) {
+      const u = await sb.from('restock_plans').update(fields).eq('id', id); if (u.error) throw u.error;
+      const d = await sb.from('restock_plan_items').delete().eq('plan_id', id); if (d.error) throw d.error;
+    } else {
+      const r = await sb.from('restock_plans').insert(fields).select('id').single(); if (r.error) throw r.error;
+      id = r.data.id;
+    }
+    const x = await sb.from('restock_plan_items').insert(items.map(i => ({ ...i, plan_id: id }))); if (x.error) throw x.error;
+    const was = !!editPlan; editPlan = null; await plansView(); say(was ? 'Changes saved.' : 'Plan saved.');
   } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
 }
 async function togglePlan(id, cur) {
@@ -134,17 +137,16 @@ async function togglePlan(id, cur) {
   if (error) return say(error.message, 1);
   plansView();
 }
-async function planPrice(id, pr) {
-  const p = prompt('Monthly price (₦)', pr); if (p === null) return;
-  const { error } = await sb.from('restock_plans').update({ price: Number(p) }).eq('id', id);
-  if (error) return say(error.message, 1);
-  plansView();
+async function delPlan(id) {
+  if (!confirm('Delete this plan for good?')) return;
+  const { error } = await sb.from('restock_plans').delete().eq('id', id);
+  if (error) return say(fkMsg(error, 'plan'), 1);
+  editPlan = null; await plansView(); say('Plan deleted.');
 }
 async function signupStatus(id, s) {
   const { error } = await sb.from('restock_signups').update({ status: s }).eq('id', id);
   say(error ? error.message : 'Status updated.', !!error);
 }
-
 let editPost = null;
 async function blogView() {
   const { data, error } = await sb.from('posts').select('*').order('created_at', { ascending: false });
@@ -158,7 +160,7 @@ async function blogView() {
     <label>Photo ${e && e.image_url ? '(leave empty to keep the current one)' : ''}<input id="bf" type="file" accept="image/*"></label>
     <div class="row" style="justify-content:flex-start"><button class="btn" type="submit">${e ? 'Save changes' : 'Publish'}</button>${e ? '<button type="button" class="btn alt" onclick="cancelPost()">Cancel</button>' : ''}</div></form>
   <h2>Posts</h2>${data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.image_url ? `<img class="th" src="${esc(x.image_url)}" alt="">` : ''}<div><b>${esc(x.title)}</b><br><small>${x.is_published ? 'Published' : 'Hidden'} · ${new Date(x.created_at).toLocaleDateString()}</small></div></div>
-    <div><button class="btn alt sm" onclick="startEdit('${x.id}')">Edit</button> <button class="btn alt sm" onclick="togglePost('${x.id}',${x.is_published})">${x.is_published ? 'Hide' : 'Show'}</button></div></div></div>`).join('') || '<p>No posts yet.</p>'}`;
+    <div><button class="btn alt sm" onclick="startEdit('${x.id}')">Edit</button> <button class="btn alt sm" onclick="togglePost('${x.id}',${x.is_published})">${x.is_published ? 'Hide' : 'Show'}</button> <button class="btn alt sm" onclick="delPost('${x.id}')">Delete</button></div></div></div>`).join('') || '<p>No posts yet.</p>'}`;
 }
 function startEdit(id) { editPost = id; blogView(); window.scrollTo(0, 0); }
 function cancelPost() { editPost = null; blogView(); }
@@ -180,13 +182,17 @@ async function savePost(ev) {
     }
     const file = $('#bf').files[0];
     if (file) {
-      const path = 'blog/' + id + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const up = await sb.storage.from('product-images').upload(path, file); if (up.error) throw up.error;
-      const url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      const url = await uploadImg(file, 'blog/' + id);
       const u = await sb.from('posts').update({ image_url: url }).eq('id', id); if (u.error) throw u.error;
     }
     editPost = null; await blogView(); say('Saved.');
   } catch (er) { say(er.message || String(er), 1); btn.disabled = false; }
+}
+async function delPost(id) {
+  if (!confirm('Delete this guide for good?')) return;
+  const { error } = await sb.from('posts').delete().eq('id', id);
+  if (error) return say(error.message, 1);
+  editPost = null; await blogView(); say('Guide deleted.');
 }
 async function togglePost(id, cur) {
   const { error } = await sb.from('posts').update({ is_published: !cur }).eq('id', id);
@@ -194,6 +200,7 @@ async function togglePost(id, cur) {
   blogView();
 }
 
+let editMachine = null;
 async function hireView() {
   const [m, r] = await Promise.all([
     sb.from('rental_machines').select('*').order('created_at', { ascending: false }),
@@ -201,42 +208,45 @@ async function hireView() {
   ]);
   if (m.error || r.error) return say((m.error || r.error).message, 1);
   const sts = ['new', 'contacted', 'confirmed', 'returned', 'cancelled'];
-  $('#v').innerHTML = `<h2>Add a machine for hire</h2><form class="box" onsubmit="addMachine(event)">
-    <label>Machine name<input id="mn" required></label>
-    <label>Description<textarea id="md" rows="2"></textarea></label>
-    <label>How to use<textarea id="mh" rows="3"></textarea></label>
-    <label>Price per day (₦)<input id="mp" type="number" min="0" step="any"></label>
-    <label>Deposit (₦)<input id="mx" type="number" min="0" step="any"></label>
-    <label>Photo<input id="mf" type="file" accept="image/*"></label>
-    <button class="btn" type="submit">Save machine</button></form>
+  const e = editMachine ? m.data.find(x => x.id === editMachine) : null;
+  $('#v').innerHTML = `<h2>${e ? 'Edit machine' : 'Add a machine for hire'}</h2><form class="box" onsubmit="saveMachine(event)">
+    <label>Machine name<input id="mn" required value="${esc(e ? e.name : '')}"></label>
+    <label>Description<textarea id="md" rows="2">${esc(e ? e.description : '')}</textarea></label>
+    <label>How to use<textarea id="mh" rows="3">${esc(e ? e.how_to_use : '')}</textarea></label>
+    <label>Price per day (₦)<input id="mp" type="number" min="0" step="any" value="${e && e.price_per_day != null ? e.price_per_day : ''}"></label>
+    <label>Deposit (₦)<input id="mx" type="number" min="0" step="any" value="${e && e.deposit != null ? e.deposit : ''}"></label>
+    ${e && e.image_url ? `<div class="pths"><div class="pth"><img src="${esc(e.image_url)}" alt=""><small>Current photo</small></div></div>` : ''}
+    <label>Photo ${e && e.image_url ? '(leave empty to keep the current one)' : ''}<input id="mf" type="file" accept="image/*"></label>
+    <div class="row" style="justify-content:flex-start"><button class="btn" type="submit">${e ? 'Save changes' : 'Save machine'}</button>${e ? '<button type="button" class="btn alt" onclick="editMachine=null;hireView()">Cancel</button>' : ''}</div></form>
   <h2>Machines</h2>${m.data.map(x => `<div class="box"><div class="row"><div style="display:flex;align-items:center">${x.image_url ? `<img class="th" src="${esc(x.image_url)}" alt="">` : ''}<div><b>${esc(x.name)}</b><br><small>${x.price_per_day != null ? naira(x.price_per_day) + ' / day' : 'No price set'} · ${x.is_active ? 'Visible' : 'Hidden'}</small></div></div>
-    <div><button class="btn alt sm" onclick="machinePrice('${x.id}','${x.price_per_day ?? ''}')">Price</button> <button class="btn alt sm" onclick="toggleMachine('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div></div></div>`).join('') || '<p>No machines yet.</p>'}
+    <div><button class="btn alt sm" onclick="startEditMachine('${x.id}')">Edit</button> <button class="btn alt sm" onclick="toggleMachine('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button> <button class="btn alt sm" onclick="delMachine('${x.id}')">Delete</button></div></div></div>`).join('') || '<p>No machines yet.</p>'}
   <h2>Hire requests</h2>${r.data.map(q => `<div class="box"><div class="row"><b>${esc(q.rental_machines ? q.rental_machines.name : 'Machine')} · ${q.days} day${q.days > 1 ? 's' : ''}</b>
     <select style="width:auto" onchange="reqStatus('${q.id}',this.value)">${sts.map(s => `<option ${s === q.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     <small>From ${esc(q.start_date)} · sent ${new Date(q.created_at).toLocaleString()}</small><br>${esc(q.customer_name)} · ${esc(q.phone)}<br>${esc(q.address)}${q.notes ? `<br><small>Notes: ${esc(q.notes)}</small>` : ''}</div>`).join('') || '<p>No requests yet.</p>'}`;
 }
-async function addMachine(e) {
-  e.preventDefault();
-  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+function startEditMachine(id) { editMachine = id; hireView(); window.scrollTo(0, 0); }
+async function saveMachine(ev) {
+  ev.preventDefault();
+  const b = ev.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
   try {
     const name = $('#mn').value.trim(), num = id => $(id).value === '' ? null : Number($(id).value);
-    const ins = s => sb.from('rental_machines').insert({
-      name, slug: s, description: $('#md').value.trim() || null, how_to_use: $('#mh').value.trim() || null,
-      price_per_day: num('#mp'), deposit: num('#mx')
-    }).select('id').single();
-    let sl = slug(name) || 'machine', r = await ins(sl);
-    if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
-    if (r.error) throw r.error;
+    const fields = { name, description: $('#md').value.trim() || null, how_to_use: $('#mh').value.trim() || null, price_per_day: num('#mp'), deposit: num('#mx') };
+    let id = editMachine;
+    if (id) {
+      const u = await sb.from('rental_machines').update(fields).eq('id', id); if (u.error) throw u.error;
+    } else {
+      const ins = sl => sb.from('rental_machines').insert({ ...fields, slug: sl }).select('id').single();
+      let sl = slug(name) || 'machine', r = await ins(sl);
+      if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+      if (r.error) throw r.error;
+      id = r.data.id;
+    }
     const file = $('#mf').files[0];
     if (file) {
-      const path = 'rentals/' + r.data.id + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const up = await sb.storage.from('product-images').upload(path, file);
-      if (up.error) throw up.error;
-      const url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
-      const u = await sb.from('rental_machines').update({ image_url: url }).eq('id', r.data.id);
-      if (u.error) throw u.error;
+      const url = await uploadImg(file, 'rentals/' + id);
+      const u = await sb.from('rental_machines').update({ image_url: url }).eq('id', id); if (u.error) throw u.error;
     }
-    await hireView(); say('Machine added.');
+    const was = !!editMachine; editMachine = null; await hireView(); say(was ? 'Changes saved.' : 'Machine added.');
   } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
 }
 async function toggleMachine(id, cur) {
@@ -244,18 +254,22 @@ async function toggleMachine(id, cur) {
   if (error) return say(error.message, 1);
   hireView();
 }
-async function machinePrice(id, pr) {
-  const p = prompt('Price per day (₦). Leave empty for "Ask for price".', pr); if (p === null) return;
-  const { error } = await sb.from('rental_machines').update({ price_per_day: p.trim() === '' ? null : Number(p) }).eq('id', id);
-  if (error) return say(error.message, 1);
-  hireView();
+async function delMachine(id) {
+  if (!confirm('Delete this machine for good?')) return;
+  const { error } = await sb.from('rental_machines').delete().eq('id', id);
+  if (error) return say(fkMsg(error, 'machine'), 1);
+  editMachine = null; await hireView(); say('Machine deleted.');
 }
 async function reqStatus(id, s) {
   const { error } = await sb.from('rental_requests').update({ status: s }).eq('id', id);
   say(error ? error.message : 'Status updated.', !!error);
 }
-
 let vopts = '';
+let editKit = null;
+const optsFor = id => id ? vopts.replace('value="' + id + '"', 'value="' + id + '" selected') : vopts;
+const itemRow = it => `<div class="vr" style="grid-template-columns:3fr 1fr"><select class="ks">${optsFor(it && it.variant_id)}</select><input class="kq" type="number" min="1" value="${it ? it.quantity : 1}"></div>`;
+const fkMsg = (er, what) => er.code === '23503' ? `This ${what} is already used by orders or requests, so it can’t be deleted. Hide it instead.` : er.message;
+
 async function kitsView() {
   const [pv, k] = await Promise.all([
     sb.from('product_variants').select('id,name,products(name)').order('name'),
@@ -267,43 +281,45 @@ async function kitsView() {
     const n = (v.products ? v.products.name : '') + ' – ' + v.name; names[v.id] = n;
     return `<option value="${v.id}">${esc(n)}</option>`;
   }).join('');
-  $('#v').innerHTML = `<h2>Create a kit</h2><form class="box" onsubmit="addKit(event)">
-    <label>Kit name<input id="kn" placeholder="e.g. Starter Kit" required></label>
-    <label>Short line<input id="kt" placeholder="e.g. Everything you need to get started"></label>
-    <label>Description<textarea id="kd" rows="2"></textarea></label>
-    <label>Total kit price (₦)<input id="kp" type="number" min="0" step="any" required></label>
-    <label class="own" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="ki"> Instalment option available</label>
-    <label>Position (1 = first)<input id="ko" type="number" min="0" value="1"></label>
-    <b>Products in this kit</b><div id="kis"></div>
+  const e = editKit ? k.data.find(x => x.id === editKit) : null;
+  $('#v').innerHTML = `<h2>${e ? 'Edit kit' : 'Create a kit'}</h2><form class="box" onsubmit="saveKit(event)">
+    <label>Kit name<input id="kn" placeholder="e.g. Starter Kit" required value="${esc(e ? e.name : '')}"></label>
+    <label>Short line<input id="kt" placeholder="e.g. Everything you need to get started" value="${esc(e ? e.tagline : '')}"></label>
+    <label>Description<textarea id="kd" rows="2">${esc(e ? e.description : '')}</textarea></label>
+    <label>Total kit price (₦)<input id="kp" type="number" min="0" step="any" required value="${e ? e.price : ''}"></label>
+    <label class="own" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="ki" ${e && e.instalment_available ? 'checked' : ''}> Instalment option available</label>
+    <label>Position (1 = first)<input id="ko" type="number" min="0" value="${e ? e.sort_order : 1}"></label>
+    <b>Products in this kit</b><div id="kis">${e ? e.kit_items.map(itemRow).join('') : ''}</div>
     <button type="button" class="btn alt sm" onclick="addKitRow()">+ Add another product</button>
-    <button class="btn" type="submit">Save kit</button></form>
+    <div class="row" style="justify-content:flex-start"><button class="btn" type="submit">${e ? 'Save changes' : 'Save kit'}</button>${e ? '<button type="button" class="btn alt" onclick="editKit=null;kitsView()">Cancel</button>' : ''}</div></form>
   <h2>Your kits</h2>${k.data.map(x => `<div class="box"><div class="row"><div><b>${esc(x.name)}</b> · ${naira(x.price)}<br><small>${x.is_active ? 'Visible' : 'Hidden'}${x.instalment_available ? ' · instalments' : ''}</small></div>
-    <div><button class="btn alt sm" onclick="kitPrice('${x.id}',${x.price})">Price</button> <button class="btn alt sm" onclick="toggleKit('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button></div></div>
+    <div><button class="btn alt sm" onclick="startEditKit('${x.id}')">Edit</button> <button class="btn alt sm" onclick="toggleKit('${x.id}',${x.is_active})">${x.is_active ? 'Hide' : 'Show'}</button> <button class="btn alt sm" onclick="delKit('${x.id}')">Delete</button></div></div>
     <ul>${x.kit_items.map(i => `<li>${esc(names[i.variant_id] || 'Unknown')} × ${i.quantity}</li>`).join('')}</ul></div>`).join('') || '<p>No kits yet.</p>'}`;
-  addKitRow();
+  if (!e) addKitRow();
 }
-function addKitRow() {
-  const d = document.createElement('div'); d.className = 'vr'; d.style.gridTemplateColumns = '3fr 1fr';
-  d.innerHTML = `<select class="ks">${vopts}</select><input class="kq" type="number" min="1" value="1">`;
-  $('#kis').appendChild(d);
-}
-async function addKit(e) {
-  e.preventDefault();
-  const b = e.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+function addKitRow() { $('#kis').insertAdjacentHTML('beforeend', itemRow()); }
+function startEditKit(id) { editKit = id; kitsView(); window.scrollTo(0, 0); }
+async function saveKit(ev) {
+  ev.preventDefault();
+  const b = ev.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
   try {
     const name = $('#kn').value.trim();
     const items = [...document.querySelectorAll('#kis .vr')].map(r => ({ variant_id: r.querySelector('.ks').value, quantity: Number(r.querySelector('.kq').value) || 1 })).filter(i => i.variant_id);
     if (!items.length) throw new Error('Add at least one product.');
-    const ins = s => sb.from('kits').insert({
-      name, slug: s, tagline: $('#kt').value.trim() || null, description: $('#kd').value.trim() || null,
-      price: Number($('#kp').value), instalment_available: $('#ki').checked, sort_order: Number($('#ko').value || 0)
-    }).select('id').single();
-    let sl = slug(name) || 'kit', r = await ins(sl);
-    if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
-    if (r.error) throw r.error;
-    const x = await sb.from('kit_items').insert(items.map(i => ({ ...i, kit_id: r.data.id })));
-    if (x.error) throw x.error;
-    await kitsView(); say('Kit saved.');
+    const fields = { name, tagline: $('#kt').value.trim() || null, description: $('#kd').value.trim() || null, price: Number($('#kp').value), instalment_available: $('#ki').checked, sort_order: Number($('#ko').value || 0) };
+    let id = editKit;
+    if (id) {
+      const u = await sb.from('kits').update(fields).eq('id', id); if (u.error) throw u.error;
+      const d = await sb.from('kit_items').delete().eq('kit_id', id); if (d.error) throw d.error;
+    } else {
+      const ins = sl => sb.from('kits').insert({ ...fields, slug: sl }).select('id').single();
+      let sl = slug(name) || 'kit', r = await ins(sl);
+      if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+      if (r.error) throw r.error;
+      id = r.data.id;
+    }
+    const x = await sb.from('kit_items').insert(items.map(i => ({ ...i, kit_id: id }))); if (x.error) throw x.error;
+    const was = !!editKit; editKit = null; await kitsView(); say(was ? 'Changes saved.' : 'Kit saved.');
   } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
 }
 async function toggleKit(id, cur) {
@@ -311,13 +327,12 @@ async function toggleKit(id, cur) {
   if (error) return say(error.message, 1);
   kitsView();
 }
-async function kitPrice(id, pr) {
-  const p = prompt('Kit price (₦)', pr); if (p === null) return;
-  const { error } = await sb.from('kits').update({ price: Number(p) }).eq('id', id);
-  if (error) return say(error.message, 1);
-  kitsView();
+async function delKit(id) {
+  if (!confirm('Delete this kit for good?')) return;
+  const { error } = await sb.from('kits').delete().eq('id', id);
+  if (error) return say(fkMsg(error, 'kit'), 1);
+  editKit = null; await kitsView(); say('Kit deleted.');
 }
-
 let editProd = null;
 async function startEditProd(id) {
   const { data, error } = await sb.from('products').select('*,product_variants(*),product_images(*),product_categories(category_id)').eq('id', id).single();
@@ -437,7 +452,20 @@ async function editV(id, pr, st) {
   productsView();
 }
 
+// Big phone photos are shrunk before upload so pages load fast
+async function shrink(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    if (blob && blob.size < file.size) return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch (_) { /* keep the original */ }
+  return file;
+}
 async function uploadImg(file, folder) {
+  file = await shrink(file);
   const path = folder + '/' + Date.now() + '-' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
   const up = await sb.storage.from('product-images').upload(path, file);
   if (up.error) throw up.error;
@@ -509,13 +537,137 @@ async function setPic(tbl, id, inp) {
   } catch (er) { say(er.message || String(er), 1); }
 }
 
+let editCat = null;
+async function catsView() {
+  const { data, error } = await sb.from('categories').select('*').order('sort_order');
+  if (error) return say(error.message, 1);
+  const e = editCat ? data.find(x => x.id === editCat) : null;
+  const tops = data.filter(c => !c.parent_id && (!e || c.id !== e.id));
+  const kids = id => data.filter(c => c.parent_id === id);
+  const row = (c, sub) => `<div class="box" style="${sub ? 'margin-left:22px' : ''}"><div class="row"><div style="display:flex;align-items:center">${c.image_url ? `<img class="th" src="${esc(c.image_url)}" alt="">` : ''}<div><b>${esc(c.name)}</b><br><small>${sub ? 'Subcategory' : 'Main category'} · position ${c.sort_order}</small></div></div>
+    <div><button class="btn alt sm" onclick="startEditCat('${c.id}')">Edit</button> <button class="btn alt sm" onclick="delCat('${c.id}')">Delete</button></div></div></div>`;
+  $('#v').innerHTML = `<h2>${e ? 'Edit category' : 'Add a category'}</h2><form class="box" onsubmit="saveCat(event)">
+    <label>Name<input id="cn" required value="${esc(e ? e.name : '')}"></label>
+    <label>Inside which category?<select id="cp"><option value="">None (a main category)</option>${tops.map(t => `<option value="${t.id}" ${e && e.parent_id === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
+    <label>Position (1 = first)<input id="co" type="number" min="0" value="${e ? e.sort_order : data.length + 1}"></label>
+    <small>Pictures for categories are added in the Photos tab.</small>
+    <div class="row" style="justify-content:flex-start"><button class="btn" type="submit">${e ? 'Save changes' : 'Add category'}</button>${e ? '<button type="button" class="btn alt" onclick="editCat=null;catsView()">Cancel</button>' : ''}</div></form>
+  <h2>Your categories</h2>${data.filter(c => !c.parent_id).map(c => row(c, false) + kids(c.id).map(k => row(k, true)).join('')).join('') || '<p>No categories yet.</p>'}`;
+}
+function startEditCat(id) { editCat = id; catsView(); window.scrollTo(0, 0); }
+async function saveCat(ev) {
+  ev.preventDefault();
+  const b = ev.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+  try {
+    const name = $('#cn').value.trim(), parent = $('#cp').value || null, pos = Number($('#co').value || 0);
+    if (editCat && parent) {
+      const q = await sb.from('categories').select('id').eq('parent_id', editCat);
+      if (q.data && q.data.length) throw new Error('This category has subcategories, so it can’t go inside another one.');
+    }
+    if (editCat) {
+      const u = await sb.from('categories').update({ name, parent_id: parent, sort_order: pos }).eq('id', editCat); if (u.error) throw u.error;
+    } else {
+      const ins = sl => sb.from('categories').insert({ name, slug: sl, parent_id: parent, sort_order: pos });
+      let sl = slug(name) || 'category', r = await ins(sl);
+      if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+      if (r.error) throw r.error;
+    }
+    const was = !!editCat; editCat = null; await catsView(); say(was ? 'Changes saved.' : 'Category added.');
+  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+}
+async function delCat(id) {
+  if (!confirm('Delete this category? Its products stay in the shop but leave this category, and any subcategories become main categories.')) return;
+  const { error } = await sb.from('categories').delete().eq('id', id);
+  if (error) return say(error.message, 1);
+  editCat = null; await catsView(); say('Category deleted.');
+}
+
+const STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT (Abuja)', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
+const SET_KEYS = ['phone', 'email', 'address', 'hours', 'instagram', 'facebook', 'delivery_note', 'default_delivery_fee', 'free_delivery_above'];
+async function settingsView() {
+  const [a, f] = await Promise.all([sb.from('site_settings').select('*'), sb.from('delivery_fees').select('*')]);
+  if (a.error || f.error) return say((a.error || f.error).message, 1);
+  const m = {}; a.data.forEach(r => m[r.key] = r.value);
+  const fm = {}; f.data.forEach(r => fm[r.state] = r.fee);
+  const inp = (k, label, ph, type) => `<label>${label}<input id="s_${k}" type="${type || 'text'}" ${type === 'number' ? 'min="0" step="any"' : ''} placeholder="${ph || ''}" value="${esc(m[k] || '')}"></label>`;
+  $('#v').innerHTML = `<h2>Contact details</h2><form class="box" onsubmit="saveSettings(event)">
+    <small>These show in the footer of the store. Leave a box empty to hide it.</small>
+    ${inp('phone', 'Phone number', 'e.g. 0905 196 8948')}${inp('email', 'Email', 'e.g. hello@yourdomain.com', 'email')}
+    ${inp('address', 'Shop address', '')}${inp('hours', 'Opening hours', 'e.g. Mon to Sat, 8am to 6pm')}
+    ${inp('instagram', 'Instagram link', 'https://instagram.com/yourpage')}${inp('facebook', 'Facebook link', 'https://facebook.com/yourpage')}
+    <h2 style="margin-top:14px">Delivery</h2>
+    <small>The fee is added at checkout and in the payment. A state without its own fee uses the standard fee. Leave both empty for free delivery.</small>
+    ${inp('delivery_note', 'Message shown at checkout', 'e.g. Delivery takes 2 to 4 working days.')}
+    ${inp('default_delivery_fee', 'Standard delivery fee (₦)', 'e.g. 3000', 'number')}
+    ${inp('free_delivery_above', 'Free delivery when the order is above (₦)', 'optional', 'number')}
+    <b>Fee for a particular state (optional)</b>
+    <div class="sfees">${STATES.map(st => `<label>${st}<input class="sf" data-state="${esc(st)}" type="number" min="0" step="any" placeholder="standard" value="${fm[st] != null ? fm[st] : ''}"></label>`).join('')}</div>
+    <button class="btn" type="submit">Save settings</button></form>`;
+}
+async function saveSettings(ev) {
+  ev.preventDefault();
+  const b = ev.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+  try {
+    const rows = [], gone = [];
+    SET_KEYS.forEach(k => { const v = $('#s_' + k).value.trim(); v === '' ? gone.push(k) : rows.push({ key: k, value: v }); });
+    if (rows.length) { const u = await sb.from('site_settings').upsert(rows); if (u.error) throw u.error; }
+    if (gone.length) { const d = await sb.from('site_settings').delete().in('key', gone); if (d.error) throw d.error; }
+    const fees = [], blank = [];
+    document.querySelectorAll('.sf').forEach(i => i.value === '' ? blank.push(i.dataset.state) : fees.push({ state: i.dataset.state, fee: Number(i.value) }));
+    if (fees.length) { const u = await sb.from('delivery_fees').upsert(fees); if (u.error) throw u.error; }
+    if (blank.length) { const d = await sb.from('delivery_fees').delete().in('state', blank); if (d.error) throw d.error; }
+    say('Settings saved.'); b.disabled = false;
+  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+}
+
+let editPage = null;
+async function pagesView() {
+  const { data, error } = await sb.from('pages').select('*').order('sort_order');
+  if (error) return say(error.message, 1);
+  const e = editPage ? data.find(x => x.id === editPage) : null;
+  $('#v').innerHTML = `<h2>${e ? 'Edit page' : 'Add a page'}</h2><form class="box" onsubmit="savePage(event)">
+    <label>Page title<input id="gt" required value="${esc(e ? e.title : '')}"></label>
+    <label>Text<textarea id="gb" rows="14">${esc(e ? e.body : '')}</textarea></label>
+    <small>Leave a blank line between paragraphs. Start a line with ## to make a heading. Anything in [square brackets] is a gap for you to fill in.</small>
+    <label class="own" style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="gp" ${e && e.is_published ? 'checked' : ''}> Show this page in the store (footer link)</label>
+    <label>Position (1 = first)<input id="go" type="number" min="0" value="${e ? e.sort_order : data.length + 1}"></label>
+    <div class="row" style="justify-content:flex-start"><button class="btn" type="submit">${e ? 'Save changes' : 'Add page'}</button>${e ? '<button type="button" class="btn alt" onclick="editPage=null;pagesView()">Cancel</button>' : ''}</div></form>
+  <h2>Your pages</h2>${data.map(x => `<div class="box"><div class="row"><div><b>${esc(x.title)}</b><br><small>${x.is_published ? 'Shown in the store' : 'Draft, not shown yet'}${/\[[^\]]+\]/.test(x.body) ? ' · still has [gaps] to fill in' : ''}</small></div>
+    <div><button class="btn alt sm" onclick="startEditPage('${x.id}')">Edit</button> <button class="btn alt sm" onclick="delPage('${x.id}')">Delete</button></div></div></div>`).join('') || '<p>No pages yet.</p>'}`;
+}
+function startEditPage(id) { editPage = id; pagesView(); window.scrollTo(0, 0); }
+async function savePage(ev) {
+  ev.preventDefault();
+  const b = ev.target.querySelector('button[type=submit]'); b.disabled = true; say('Saving…');
+  try {
+    const title = $('#gt').value.trim(), body = $('#gb').value.trim(), pub = $('#gp').checked;
+    if (pub && /\[[^\]]+\]/.test(body) && !confirm('This page still has [square brackets] to fill in. Show it in the store anyway?')) { b.disabled = false; say(''); return; }
+    const fields = { title, body, is_published: pub, sort_order: Number($('#go').value || 0) };
+    if (editPage) {
+      const u = await sb.from('pages').update(fields).eq('id', editPage); if (u.error) throw u.error;
+    } else {
+      const ins = sl => sb.from('pages').insert({ ...fields, slug: sl });
+      let sl = slug(title) || 'page', r = await ins(sl);
+      if (r.error && r.error.code === '23505') { sl += '-' + Math.random().toString(36).slice(2, 6); r = await ins(sl); }
+      if (r.error) throw r.error;
+    }
+    const was = !!editPage; editPage = null; await pagesView(); say(was ? 'Changes saved.' : 'Page added.');
+  } catch (er) { say(er.message || String(er), 1); b.disabled = false; }
+}
+async function delPage(id) {
+  if (!confirm('Delete this page for good?')) return;
+  const { error } = await sb.from('pages').delete().eq('id', id);
+  if (error) return say(error.message, 1);
+  editPage = null; await pagesView(); say('Page deleted.');
+}
+
 async function ordersView() {
   const { data, error } = await sb.from('orders').select('*,order_items(name,unit_price,quantity)').order('created_at', { ascending: false }).limit(100);
   if (error) return say(error.message, 1);
   const sts = ['pending', 'paid', 'shipped', 'delivered', 'cancelled'];
   $('#v').innerHTML = `<h2>Orders</h2>` + (data.map(o => `<div class="box"><div class="row"><b>${esc(o.customer_name)} · ${naira(o.total)}</b>
     <select style="width:auto" onchange="setStatus('${o.id}',this.value)">${sts.map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
-    <small>${new Date(o.created_at).toLocaleString()}</small><br>${esc(o.phone)}<br>${esc(o.address)}, ${esc(o.city)}, ${esc(o.state)}
+    <small>${new Date(o.created_at).toLocaleString()}</small><br>${o.delivery_fee ? `<small>Includes delivery: ${naira(o.delivery_fee)}</small><br>` : ''}${esc(o.phone)}<br>${esc(o.address)}, ${esc(o.city)}, ${esc(o.state)}
     <ul>${o.order_items.map(i => `<li>${esc(i.name)} × ${i.quantity} (${naira(i.unit_price)})</li>`).join('')}</ul></div>`).join('') || '<p>No orders yet.</p>');
 }
 async function setStatus(id, s) {
