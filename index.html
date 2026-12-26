@@ -380,6 +380,23 @@ footer{background:var(--deep2);color:#fff}
 .ord ul{margin:10px 0;padding-left:20px}
 .stc{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 .st-wait{background:#fff1cc;color:#7a5200}.st-ok{background:#dcf3d6;color:#1b5e20}.st-info{background:#dce9fb;color:#1a3f7a}.st-off{background:#ececec;color:#555}
+/* ---- subcategories: clear buttons ---- */
+.subtabs{display:flex;flex-wrap:wrap;gap:10px;overflow:visible;border:0;margin:8px 0 18px}
+.subtabs a{padding:12px 22px;border-radius:999px;background:#dff0e4;color:var(--deep);font-size:17px;font-weight:700;opacity:1;border:2px solid transparent;text-decoration:none;transition:transform .15s}
+.subtabs a:hover{transform:translateY(-2px)}
+.subtabs a.on{background:var(--deep);color:#fff;border-color:var(--lime)}
+/* kit and plan pictures cover the card; keep the text readable at the bottom only */
+.tall .fcard::after{background:linear-gradient(to top,#071d20f0 2%,#071d2099 30%,transparent 58%)}
+/* ---- laptop: kits and plans become a text panel beside a tall picture ---- */
+@media(min-width:900px){
+  .tall .slides>.fcard{min-height:520px;background:var(--deep2)}
+  .tall .fcard .bg{left:auto;right:0;width:62%}
+  .tall .fcard::after{background:linear-gradient(to right,var(--deep2) 39%,#0b2a2ee6 45%,#0b2a2e00 70%)}
+  .tall .fcard .tin{right:auto;top:0;bottom:0;width:46%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:48px 52px}
+  .tall .fcard h3{font-size:clamp(40px,4.4vw,60px)}
+  .tall .dots{right:auto;width:46%;bottom:26px}
+  .fstack .fcard{min-height:500px}
+}
 </style>
 </head>
 <body>
@@ -551,8 +568,8 @@ function home() {
   const words = ['Fresh', 'Spotless', 'Secure payment', 'Machines for hire', 'Restock plans', 'Cleaning kits', 'Simple guides'];
   const mq = `<div class="mq" aria-hidden="true"><div class="mqt">${[0, 1].map(() => words.map(w => `<span>${w}</span>`).join('')).join('')}</div></div>`;
   const hero = `<section class="hero2"><div class="hin" id="hs"><div class="slides">${list.map(slide).join('')}</div><div class="bubbles" aria-hidden="true">${bubbles}</div>${wave}${dotsHtml(list.length)}</div></section>${mq}`;
-  const planRow = plans.length ? band('mint', `${head('Monthly restock', 'Never run out of sparkle', '#/plans', 'See all plans')}<p class="lead">Let’s get to know your cleaning needs. Pick the plan that fits you.</p>${tall(plans.map(p => ({ href: '#/plans/' + tslug(p.customer_type), img: p.image_url, fit: true, eyebrow: p.customer_type, title: p.name, sub: naira(p.price) + ' / month', cta: 'View plan' })))}`) : '';
-  const kitRow = kits.length ? band('', `${head('Cleaning kits', 'Start with PIC’S', '#/kits', 'See all kits')}<p class="lead">Don’t know where to start? We got you.</p>${tall(kits.map(k => ({ href: '#/kit/' + k.slug, img: k.image_url, fit: true, eyebrow: 'Cleaning kit', title: k.name, sub: naira(k.price) + (k.instalment_available ? ' · instalments available' : ''), cta: 'View kit' })))}`) : '';
+  const planRow = plans.length ? band('mint', `${head('Monthly restock', 'Never run out of sparkle', '#/plans', 'See all plans')}<p class="lead">Let’s get to know your cleaning needs. Pick the plan that fits you.</p>${tall(plans.map(p => ({ href: '#/plans/' + tslug(p.customer_type), img: p.image_url, eyebrow: p.customer_type, title: p.name, sub: naira(p.price) + ' / month', cta: 'View plan' })))}`) : '';
+  const kitRow = kits.length ? band('', `${head('Cleaning kits', 'Start with PIC’S', '#/kits', 'See all kits')}<p class="lead">Don’t know where to start? We got you.</p>${tall(kits.map(k => ({ href: '#/kit/' + k.slug, img: k.image_url, eyebrow: 'Cleaning kit', title: k.name, sub: naira(k.price) + (k.instalment_available ? ' · instalments available' : ''), cta: 'View kit' })))}`) : '';
   const catRow = band('', `${head('Shop', 'Pick your clean', '#/shop', 'View all products')}<div class="cc-grid">${top.map(c => `<a class="ccard" href="#/shop/${esc(c.slug)}">${c.image_url ? `<img src="${esc(c.image_url)}" alt="">` : ''}<span class="ico">${icon(c.name)}</span><div class="ov"><h3>${esc(c.name)}</h3><span>Shop now →</span></div></a>`).join('')}</div>`);
   const cap = b => `<figcaption><h3>${esc(b.headline)}</h3>${b.subtext ? `<p>${esc(b.subtext)}</p>` : ''}<a class="btn" href="${esc(safe(b.link))}">${esc(b.button_text || 'Explore')}</a></figcaption>`;
   const cmp = b => b.image2_url
@@ -643,7 +660,7 @@ const kitCard = k => `<a class="card" href="#/kit/${esc(k.slug)}"><div class="pi
 function kitsPg() {
   $('#app').innerHTML = `<section class="wrap"><div class="sh"><p class="eyebrow">Cleaning kits</p><h1>Start your cleaning journey</h1></div>
   <p class="lead" style="text-align:center">Everything you need to get started, carefully put together in practical cleaning kits.</p><br>
-  ${kits.length ? `<div class="fstack">${kits.map(k => fcard({ href: '#/kit/' + k.slug, img: k.image_url, fit: true, eyebrow: 'Cleaning kit', title: k.name, sub: naira(k.price) + (k.instalment_available ? ' · instalments available' : ''), cta: 'View kit' })).join('')}</div>` : '<p class="msg">Our kits are being added. Check back soon.</p>'}</section>`;
+  ${kits.length ? `<div class="fstack">${kits.map(k => fcard({ href: '#/kit/' + k.slug, img: k.image_url, eyebrow: 'Cleaning kit', title: k.name, sub: naira(k.price) + (k.instalment_available ? ' · instalments available' : ''), cta: 'View kit' })).join('')}</div>` : '<p class="msg">Our kits are being added. Check back soon.</p>'}</section>`;
 }
 function kitPg(slug) {
   const k = kits.find(x => x.slug === slug); if (!k) return nf();
@@ -675,7 +692,7 @@ function syncCart() {
 const cartTotal = () => cart.reduce((a, i) => a + i.price * i.qty, 0);
 function cartPg() {
   syncCart();
-  $('#app').innerHTML = `<section class="wrap"><h1>Your cart</h1>${cart.length ? `
+  $('#app').innerHTML = `<section class="wrap" style="max-width:800px"><h1>Your cart</h1>${cart.length ? `
   ${cart.map(i => `<div class="line"><div><b>${esc(i.name)}</b><br><span>${naira(i.price)} each</span></div>
     <div class="row"><button class="qb" onclick="chg('${i.id}',-1)" aria-label="Fewer">−</button><b>${i.qty}</b><button class="qb" onclick="chg('${i.id}',1)" aria-label="More">+</button>
     <button class="chip" onclick="rm('${i.id}')">Remove</button></div></div>`).join('')}
@@ -700,7 +717,7 @@ function checkout() {
   syncCart();
   if (!cart.length) { location.hash = '#/cart'; return; }
   if (!user) { location.hash = '#/signin'; toast('Sign in to check out'); return; }
-  $('#app').innerHTML = `<section class="wrap"><h1>Checkout</h1><br>
+  $('#app').innerHTML = `<section class="wrap" style="max-width:800px"><h1>Checkout</h1><br>
   <form onsubmit="place(event)">
     <label>Full name<input name="n" required autocomplete="name"></label>
     <label>Phone number<input name="ph" type="tel" required autocomplete="tel"></label>
@@ -726,7 +743,7 @@ async function place(e) {
   try {
     const { data: o, error } = await sb.from('orders').insert({
       user_id: user.id, customer_name: f.n.value.trim(), phone: f.ph.value.trim(),
-      address: f.ad.value.trim(), city: f.ci.value.trim(), state: f.st.value, delivery_fee: fee, total: cartTotal() + fee
+      address: f.ad.value.trim(), city: f.ci.value.trim(), state: f.st.value, ...(fee ? { delivery_fee: fee } : {}), total: cartTotal() + fee
     }).select('id').single();
     if (error) throw error;
     const items = cart.map(i => ({ order_id: o.id, variant_id: i.kit ? null : i.id, kit_id: i.kit ? i.id : null, name: i.name, unit_price: i.price, quantity: i.qty }));
@@ -826,10 +843,12 @@ function hirePg(slug) {
 async function sendHire(e, id) {
   e.preventDefault();
   const f = e.target, b = $('#hb'); b.disabled = true; $('#herr').innerHTML = '';
-  const { error } = await sb.from('rental_requests').insert({
+  const row = {
     machine_id: id, ...(user ? { user_id: user.id } : {}), customer_name: f.hn.value.trim(), phone: f.hp.value.trim(), address: f.ha.value.trim(),
     start_date: f.hs.value, days: Number(f.hd.value), notes: f.hx.value.trim() || null
-  });
+  };
+  let { error } = await sb.from('rental_requests').insert(row);
+  if (error && row.user_id && /user_id/.test(error.message)) { delete row.user_id; ({ error } = await sb.from('rental_requests').insert(row)); }
   if (error) { $('#herr').innerHTML = `<p class="msg err">Could not send: ${esc(error.message)}</p>`; b.disabled = false; return; }
   $('#app').innerHTML = '<section class="wrap"><h1>Request sent</h1><p class="msg">Thank you. We will contact you on your phone to confirm the hire.</p><br><a class="btn" href="#/hiring">See more machines</a></section>';
 }
@@ -883,10 +902,12 @@ function plansPg(ts) {
 async function sendPlan(e, id) {
   e.preventDefault();
   const f = e.target, b = f.querySelector('button'), er = f.querySelector('.ferr'); b.disabled = true; er.innerHTML = '';
-  const { error } = await sb.from('restock_signups').insert({
+  const row = {
     plan_id: id, ...(user ? { user_id: user.id } : {}), customer_name: f.sn.value.trim(), phone: f.sp.value.trim(),
     frequency: f.sf.value.toLowerCase(), notes: f.sx.value.trim() || null
-  });
+  };
+  let { error } = await sb.from('restock_signups').insert(row);
+  if (error && row.user_id && /user_id/.test(error.message)) { delete row.user_id; ({ error } = await sb.from('restock_signups').insert(row)); }
   if (error) { er.innerHTML = `<p class="msg err">Could not subscribe: ${esc(error.message)}</p>`; b.disabled = false; return; }
   f.outerHTML = '<p class="msg">Thank you. You are on the plan. We will contact you on your phone to confirm and send friendly reminders.</p>';
 }
